@@ -8,21 +8,15 @@ REDACTION_MARKER = "[REDACTED_SECRET]"
 _PRIVATE_KEY_BLOCK_PATTERN = re.compile(
     r"-----BEGIN (?:[A-Z0-9_-]+ )?PRIVATE KEY-----[\s\S]*?-----END (?:[A-Z0-9_-]+ )?PRIVATE KEY-----"
 )
-_PRIVATE_KEY_LINE_PATTERN = re.compile(
-    r"-----(?:BEGIN|END) (?:[A-Z0-9_-]+ )?PRIVATE KEY-----"
-)
+_PRIVATE_KEY_LINE_PATTERN = re.compile(r"-----(?:BEGIN|END) (?:[A-Z0-9_-]+ )?PRIVATE KEY-----")
 
 _AWS_ACCESS_KEY_PATTERN = re.compile(r"\b(AKIA[0-9A-Z]{16})\b")
 _GOOGLE_API_KEY_PATTERN = re.compile(r"\b(AIza[0-9A-Za-z\-_]{35,40})\b")
-_GITHUB_PAT_PATTERN = re.compile(
-    r"\b(gh[pousr]_[A-Za-z0-9_]{36,255}|github_pat_[A-Za-z0-9_]{50,150})\b"
-)
+_GITHUB_PAT_PATTERN = re.compile(r"\b(gh[pousr]_[A-Za-z0-9_]{36,255}|github_pat_[A-Za-z0-9_]{50,150})\b")
 _GITLAB_PAT_PATTERN = re.compile(r"\b(glpat-[A-Za-z0-9\-_]{20,})\b")
 _SLACK_TOKEN_PATTERN = re.compile(r"\b(xox[baprs]-[0-9a-zA-Z]{10,48})\b")
 _BEARER_TOKEN_PATTERN = re.compile(r"(?i)\b(Bearer\s+)([A-Za-z0-9_\-\.]{20,})\b")
-_DB_URI_PASSWORD_PATTERN = re.compile(
-    r"([a-zA-Z][a-zA-Z0-9+.-]*://[^:\s/]+:)([^@\s/]+)(@)"
-)
+_DB_URI_PASSWORD_PATTERN = re.compile(r"([a-zA-Z][a-zA-Z0-9+.-]*://[^:\s/]+:)([^@\s/]+)(@)")
 
 # Quoted assignment pattern: key = "secret" or "key": "secret"
 _QUOTED_ASSIGNMENT_PATTERN = re.compile(
@@ -99,9 +93,7 @@ def redact_secrets(text: str) -> tuple[str, bool]:
             return match.group(0)
 
         # Ignore code expressions containing punctuation, brackets, member access, or calls
-        if any(
-            char in val for char in ("(", ")", "[", "]", ".", ",", ";", "{", "}", "$")
-        ):
+        if any(char in val for char in ("(", ")", "[", "]", ".", ",", ";", "{", "}", "$")):
             return match.group(0)
 
         # Ignore common language literal identifiers
