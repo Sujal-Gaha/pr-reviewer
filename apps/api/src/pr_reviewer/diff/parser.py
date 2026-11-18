@@ -21,9 +21,7 @@ from pr_reviewer.diff.schemas import (
 logger = logging.getLogger(__name__)
 
 # Hunk header regex: @@ -old_start[,old_lines] +new_start[,new_lines] @@ [enclosing_context]
-_HUNK_HEADER_REGEX = re.compile(
-    r"^@@\s*-(\d+)(?:,(\d+))?\s+\+(\d+)(?:,(\d+))?\s*@@(?:\s*(.*))?"
-)
+_HUNK_HEADER_REGEX = re.compile(r"^@@\s*-(\d+)(?:,(\d+))?\s+\+(\d+)(?:,(\d+))?\s*@@(?:\s*(.*))?")
 
 # File diff header regexes
 _DIFF_GIT_REGEX = re.compile(r'^diff --git\s+(?:"([^"]+)"|(\S+))\s+(?:"([^"]+)"|(\S+))')
@@ -131,9 +129,7 @@ class UnifiedDiffParser:
             parsed_files.append(file_diff)
 
         is_empty = len(parsed_files) == 0
-        is_binary_only = len(parsed_files) > 0 and all(
-            f.is_binary for f in parsed_files
-        )
+        is_binary_only = len(parsed_files) > 0 and all(f.is_binary for f in parsed_files)
 
         total_additions = sum(f.additions for f in parsed_files)
         total_deletions = sum(f.deletions for f in parsed_files)
@@ -179,19 +175,13 @@ class UnifiedDiffParser:
             elif line.startswith("--- ") and not current_chunk:
                 current_chunk = [line]
             elif (
-                line.startswith("--- ")
-                and current_chunk
-                and any(c.startswith("+++ ") for c in current_chunk)
+                line.startswith("--- ") and current_chunk and any(c.startswith("+++ ") for c in current_chunk)
             ):
                 # Another file starting without diff --git
                 chunks.append(current_chunk)
                 current_chunk = [line]
             else:
-                if (
-                    current_chunk
-                    or line.startswith("diff --git ")
-                    or line.startswith("--- ")
-                ):
+                if current_chunk or line.startswith("diff --git ") or line.startswith("--- "):
                     current_chunk.append(line)
 
         if current_chunk:
@@ -275,11 +265,7 @@ class UnifiedDiffParser:
             new_path = None
             status = "deleted"
 
-        filename = (
-            (old_path or "unknown")
-            if status == "deleted"
-            else (new_path or old_path or "unknown")
-        )
+        filename = (old_path or "unknown") if status == "deleted" else (new_path or old_path or "unknown")
 
         # Check binary by file extension
         if is_binary_path(filename) or (old_path and is_binary_path(old_path)):
@@ -287,9 +273,7 @@ class UnifiedDiffParser:
             status = "binary"
 
         # Filter lockfiles and minified files completely
-        if is_lockfile_or_minified(filename) or (
-            old_path and is_lockfile_or_minified(old_path)
-        ):
+        if is_lockfile_or_minified(filename) or (old_path and is_lockfile_or_minified(old_path)):
             return None, False
 
         # If binary, skip parsing hunks
@@ -333,9 +317,7 @@ class UnifiedDiffParser:
                 old_start, old_lines, new_start, new_lines = 1, 0, 1, len(body_lines)
                 enclosing_context = None
             else:
-                old_start, old_lines, new_start, new_lines, enclosing_context = (
-                    hunk_meta
-                )
+                old_start, old_lines, new_start, new_lines, enclosing_context = hunk_meta
 
             # Compute line numbers
             curr_new = new_start
@@ -450,9 +432,7 @@ class UnifiedDiffParser:
 
         return hunks
 
-    def _parse_hunk_header_safe(
-        self, header: str
-    ) -> tuple[int, int, int, int, str | None] | None:
+    def _parse_hunk_header_safe(self, header: str) -> tuple[int, int, int, int, str | None] | None:
         """Parse hunk header safely, returning (old_start, old_lines, new_start, new_lines, context)."""
         match = _HUNK_HEADER_REGEX.match(header.strip())
         if not match:
@@ -464,9 +444,7 @@ class UnifiedDiffParser:
             new_start = int(match.group(3))
             new_lines = int(match.group(4)) if match.group(4) is not None else 1
             raw_context = match.group(5)
-            enclosing = (
-                raw_context.strip() if raw_context and raw_context.strip() else None
-            )
+            enclosing = raw_context.strip() if raw_context and raw_context.strip() else None
             return old_start, old_lines, new_start, new_lines, enclosing
         except (ValueError, TypeError):
             return None

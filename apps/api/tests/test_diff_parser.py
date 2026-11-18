@@ -33,10 +33,7 @@ def test_clean_diff_parsing() -> None:
     assert calc.additions == 3
     assert calc.deletions == 1
     assert len(calc.hunks) == 1
-    assert (
-        calc.hunks[0].enclosing_context
-        == "def calculate_total(items: list[dict]) -> float:"
-    )
+    assert calc.hunks[0].enclosing_context == "def calculate_total(items: list[dict]) -> float:"
     # In clean.diff: lines 15,16 are context, 17 was deletion replaced by 3 additions (17, 18, 19)
     assert calc.modified_lines == [17, 18, 19]
     assert calc.modified_intervals == [(17, 19)]
