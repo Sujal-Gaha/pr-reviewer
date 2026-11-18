@@ -1,7 +1,5 @@
 """Tests for diff filters: binary detection, lockfile exclusion, and diff size validation."""
 
-from pathlib import Path
-
 import pytest
 
 from pr_reviewer.diff.filters import (
@@ -67,13 +65,11 @@ def test_validate_diff_size_exceeds_limit() -> None:
     assert exc_info.value.status_code == 422
 
 
-def test_parse_diff_rejects_oversized_fixture() -> None:
-    fixture_path = Path(__file__).parent / "fixtures" / "oversized.diff"
-    content = fixture_path.read_text(encoding="utf-8")
-
-    # Default limit is 1024 KB, oversized fixture is ~1.8 MB
+def test_parse_diff_rejects_oversized_diff() -> None:
+    # Dynamically generate ~1.4 MB diff to test rejection against 1024 KB threshold without bloating git
+    oversized_content = "diff --git a/huge.py b/huge.py\n+x = 1\n" * 40_000
     with pytest.raises(InvalidDiffError) as exc_info:
-        parse_diff(content, max_size_kb=1024)
+        parse_diff(oversized_content, max_size_kb=1024)
 
     assert "exceeds maximum allowed limit of 1024 KB" in str(exc_info.value)
 

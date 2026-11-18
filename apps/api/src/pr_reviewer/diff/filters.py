@@ -121,11 +121,7 @@ def validate_diff_size(diff_content: str | bytes, max_size_kb: int = 1024) -> No
 
     Raises InvalidDiffError if diff exceeds max_size_kb.
     """
-    size_bytes = (
-        len(diff_content.encode("utf-8"))
-        if isinstance(diff_content, str)
-        else len(diff_content)
-    )
+    size_bytes = len(diff_content.encode("utf-8")) if isinstance(diff_content, str) else len(diff_content)
 
     size_kb = size_bytes / 1024.0
     if size_kb > max_size_kb:
