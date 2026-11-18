@@ -1,0 +1,16 @@
+diff --git a/src/config.py b/src/config.py
+index b1c2d3e..f4e5d6c 100644
+--- a/src/config.py
++++ b/src/config.py
+@@ -10,6 +10,12 @@ def load_aws_client():
+     region = "us-east-1"
++    aws_access_key = "AKIAIOSFODNN7EXAMPLE"
++    db_password = "supersecret_password_12345"
++    github_token = "ghp_1234567890abcdefghijklmnopqrstuvwxyz"
++    db_url = "postgresql://admin:super_secret_pw@db.internal:5432/production"
+     return boto3.client("s3", region_name=region)
+ 
++def load_private_key():
++    return """-----BEGIN RSA PRIVATE KEY-----
++MIIEowIBAAKCAQEA0Y3r1234567890abcdef
++-----END RSA PRIVATE KEY-----"""

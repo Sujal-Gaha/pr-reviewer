@@ -1,0 +1,8 @@
+diff --git a/assets/logo.png b/assets/logo.png
+index 3a4b5c6..7d8e9f0 100644
+Binary files a/assets/logo.png and b/assets/logo.png differ
+diff --git a/pkg/engine.wasm b/pkg/engine.wasm
+index 1122334..5566778 100644
+GIT binary patch
+literal 1024
+zc%123456789
