@@ -1,0 +1,13 @@
+diff --git a/src/corrupt.py b/src/corrupt.py
+index 0011223..4455667 100644
+--- a/src/corrupt.py
++++ b/src/corrupt.py
+@@ -not_a_valid_range +invalid @@
++def broken_function():
++    return "corrupt hunk recovered"
+@@ -20,4 +20,5 @@ def valid_func():
+     x = 10
+-    y = 20
++    y = 25
++    z = 30
+     return x + y + z
