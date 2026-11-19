@@ -13,6 +13,8 @@ from pr_reviewer.diff.parser import (
     UnifiedDiffParser,
     extract_enclosing_context,
     parse_diff,
+    parse_diff_file,
+    read_diff_file,
 )
 from pr_reviewer.diff.redactor import (
     REDACTION_MARKER,
@@ -44,6 +46,8 @@ __all__ = [
     "is_binary_path",
     "is_lockfile_or_minified",
     "parse_diff",
+    "parse_diff_file",
+    "read_diff_file",
     "redact_diff_lines",
     "redact_secrets",
     "should_ignore_file",

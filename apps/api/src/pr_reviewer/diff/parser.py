@@ -2,6 +2,7 @@
 
 import logging
 import re
+from pathlib import Path
 from typing import Any
 
 from pr_reviewer.diff.filters import (
@@ -17,6 +18,7 @@ from pr_reviewer.diff.schemas import (
     FileStatus,
     Hunk,
 )
+from pr_reviewer.errors import InvalidDiffError
 
 logger = logging.getLogger(__name__)
 
@@ -458,3 +460,22 @@ def parse_diff(
     """Parse unified diff with secret scrubbing, size checks, and binary/lockfile filters."""
     parser = UnifiedDiffParser(max_size_kb=max_size_kb, redact=redact)
     return parser.parse(diff_text)
+
+
+def read_diff_file(
+    file_path: str | Path,
+    max_size_kb: int = 1024,
+    redact: bool = True,
+) -> DiffIngestResult:
+    """Read a unified diff file from disk, validate existence, and parse."""
+    path = Path(file_path)
+    if not path.is_file():
+        raise InvalidDiffError(f"Diff file not found: {file_path}")
+    try:
+        content = path.read_text(encoding="utf-8")
+    except UnicodeDecodeError as exc:
+        raise InvalidDiffError(f"Diff file is not valid UTF-8 text: {exc}") from exc
+    return parse_diff(content, max_size_kb=max_size_kb, redact=redact)
+
+
+parse_diff_file = read_diff_file
