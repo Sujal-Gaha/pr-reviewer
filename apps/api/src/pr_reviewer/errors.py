@@ -1,5 +1,7 @@
 """Domain exceptions for the AI Pull Request Reviewer."""
 
+from typing import Any
+
 
 class AppError(Exception):
     """Base domain error with an HTTP status code and a machine-readable code."""
@@ -10,6 +12,13 @@ class AppError(Exception):
         self.code = code
         self.status_code = status_code
 
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize error to standardized API error envelope."""
+        return {
+            "detail": self.detail,
+            "code": self.code,
+        }
+
 
 class InvalidDiffError(AppError):
     def __init__(self, detail: str) -> None:
@@ -18,7 +27,8 @@ class InvalidDiffError(AppError):
 
 class ReviewNotFoundError(AppError):
     def __init__(self, review_id: str) -> None:
-        super().__init__(f"Review not found: {review_id}", code="not_found", status_code=404)
+        detail = review_id if review_id.startswith("Review not found") else f"Review not found: {review_id}"
+        super().__init__(detail, code="not_found", status_code=404)
 
 
 class ReviewConflictError(AppError):
