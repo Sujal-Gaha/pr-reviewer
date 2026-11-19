@@ -132,9 +132,7 @@ async def test_human_approval_gate_interrupt_and_resumption_approve(
 
         # Run until interrupt
         input_state: ReviewerState = {"raw_diff": clean_diff}
-        interrupted = cast(
-            dict[str, Any], await graph.ainvoke(input_state, config=config)
-        )
+        interrupted = cast(dict[str, Any], await graph.ainvoke(input_state, config=config))
         assert "__interrupt__" in interrupted
 
         # Resume via Command with ReviewAdvanceCommand
@@ -189,18 +187,14 @@ async def test_graph_termination_bounded_steps(clean_diff: str) -> None:
 
         fake_model = FakeReviewerModel()
         graph = compile_reviewer_graph(checkpointer=checkpointer, model=fake_model)
-        config: RunnableConfig = {
-            "configurable": {"thread_id": "test-termination-bound"}
-        }
+        config: RunnableConfig = {"configurable": {"thread_id": "test-termination-bound"}}
 
         # Track distinct node step transitions
         node_steps: list[str] = []
 
         # 1. Run until human_approval_gate interrupt
         input_state: ReviewerState = {"raw_diff": clean_diff}
-        async for chunk in graph.astream(
-            input_state, config=config, stream_mode="updates"
-        ):
+        async for chunk in graph.astream(input_state, config=config, stream_mode="updates"):
             if isinstance(chunk, dict):
                 for node_name in chunk:
                     if str(node_name) != "__interrupt__":

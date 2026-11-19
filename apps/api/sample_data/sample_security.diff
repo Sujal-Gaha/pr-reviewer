@@ -1,0 +1,38 @@
+diff --git a/src/api/vulnerable_endpoint.py b/src/api/vulnerable_endpoint.py
+new file mode 100644
+index 0000000..f3b92a1
+--- /dev/null
++++ b/src/api/vulnerable_endpoint.py
+@@ -0,0 +1,32 @@
++"""Vulnerable API handler demonstrating security defects and credentials."""
++
++import os
++import sqlite3
++import subprocess
++
++# Hardcoded production credentials (should trigger redactor and security finding)
++AWS_ACCESS_KEY_ID = "AKIAIOSFODNN7EXAMPLE"
++GITHUB_API_TOKEN = "ghp_SampleSecretKey1234567890abcdef"
++
++
++def run_diagnostic(host: str) -> str:
++    """Command injection vulnerability via unescaped shell execution."""
++    cmd = f"ping -c 1 {host}"
++    result = subprocess.check_output(cmd, shell=True, text=True)
++    return result
++
++
++def fetch_user_record(db_conn: sqlite3.Connection, user_id: str) -> dict[str, str]:
++    """SQL injection vulnerability via raw string interpolation."""
++    cursor = db_conn.cursor()
++    query = f"SELECT id, username, email FROM users WHERE id = '{user_id}'"
++    cursor.execute(query)
++    row = cursor.fetchone()
++    return {"id": row[0], "username": row[1], "email": row[2]} if row else {}
++
++
++def read_server_log(log_filename: str) -> str:
++    """Path traversal vulnerability without path sanitation."""
++    log_path = os.path.join("/var/log/app", log_filename)
++    with open(log_path, "r", encoding="utf-8") as f:
++        return f.read()
