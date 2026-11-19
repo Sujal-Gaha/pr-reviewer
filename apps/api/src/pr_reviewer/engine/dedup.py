@@ -58,9 +58,7 @@ def _are_findings_mergeable(f1: FindingDraft, f2: FindingDraft) -> bool:
         return sim >= 0.8
     else:
         # Both have line coordinates: compute line distance
-        distance = max(
-            0, max(f1.line_start, f2.line_start) - min(f1.line_end, f2.line_end)
-        )
+        distance = max(0, max(f1.line_start, f2.line_start) - min(f1.line_end, f2.line_end))
         if distance > 3:
             return False
 
@@ -95,9 +93,7 @@ def _merge_cluster(cluster: list[FindingDraft]) -> FindingDraft:
         clean_desc = f.description.strip().lower()
         if clean_desc not in seen_descs and len(clean_desc) > 20:
             seen_descs.add(clean_desc)
-            combined_desc += (
-                f"\n\n[Additional Note ({f.category.value})]: {f.description}"
-            )
+            combined_desc += f"\n\n[Additional Note ({f.category.value})]: {f.description}"
 
     # 4. Best suggestion and code snippet
     suggestion = primary.suggestion
@@ -170,8 +166,6 @@ def deduplicate_and_rank_findings(
     merged_findings = [_merge_cluster(cluster) for cluster in clusters]
 
     # Sort in strict descending order of severity with deterministic secondary keys
-    merged_findings.sort(
-        key=lambda f: (-f.severity.rank, f.file_path, f.line_start, f.title)
-    )
+    merged_findings.sort(key=lambda f: (-f.severity.rank, f.file_path, f.line_start, f.title))
 
     return merged_findings

@@ -53,9 +53,7 @@ class ReviewMetrics:
         }
 
 
-_CURRENT_METRICS: ContextVar[ReviewMetrics | None] = ContextVar(
-    "current_review_metrics", default=None
-)
+_CURRENT_METRICS: ContextVar[ReviewMetrics | None] = ContextVar("current_review_metrics", default=None)
 
 
 def get_current_metrics() -> ReviewMetrics | None:

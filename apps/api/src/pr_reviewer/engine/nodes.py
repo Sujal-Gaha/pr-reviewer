@@ -46,9 +46,7 @@ class ReviewerNodes:
     ) -> None:
         self.default_model = model or FakeReviewerModel()
         self.diff_parser = UnifiedDiffParser(max_size_kb=max_diff_size_kb, redact=True)
-        self.validator = LocationValidator(
-            clamp_to_intervals=True, reclassify_context=True
-        )
+        self.validator = LocationValidator(clamp_to_intervals=True, reclassify_context=True)
 
     def _get_model(self, config: RunnableConfig | None) -> ReviewerModel:
         return _resolve_model(config, self.default_model)
@@ -78,9 +76,7 @@ class ReviewerNodes:
         """Validate parsed files; routes to empty_diff_report or specialist fan-out."""
         return {}
 
-    def should_route_diff(
-        self, state: ReviewerState
-    ) -> Literal["empty_diff_report", "retrieve_guidelines"]:
+    def should_route_diff(self, state: ReviewerState) -> Literal["empty_diff_report", "retrieve_guidelines"]:
         """Conditional routing: checks if diff is empty or binary-only."""
         parsed_files = state.get("parsed_files", [])
         if not parsed_files:
@@ -96,9 +92,7 @@ class ReviewerNodes:
         summary = ReviewSummary(
             overall_risk="low",
             score=100,
-            executive_summary=(
-                "No inspectable code changes found in diff (empty or binary changes only)."
-            ),
+            executive_summary=("No inspectable code changes found in diff (empty or binary changes only)."),
             key_recommendations=[],
             category_breakdown={
                 FindingCategory.CORRECTNESS.value: 0,
@@ -138,9 +132,7 @@ class ReviewerNodes:
         self, state: ReviewerState, config: RunnableConfig | None = None
     ) -> dict[str, Any]:
         """Parallel specialist node for code quality, naming, complexity, and typing."""
-        return await self._run_specialist(
-            FindingCategory.MAINTAINABILITY, state, config
-        )
+        return await self._run_specialist(FindingCategory.MAINTAINABILITY, state, config)
 
     async def _run_specialist(
         self,
@@ -150,16 +142,11 @@ class ReviewerNodes:
     ) -> dict[str, Any]:
         model = self._get_model(config)
         raw_files = state.get("parsed_files", [])
-        file_diffs = [
-            FileDiff.model_validate(f)
-            for f in raw_files
-            if not f.get("is_binary", False)
-        ]
+        file_diffs = [FileDiff.model_validate(f) for f in raw_files if not f.get("is_binary", False)]
 
         raw_guidelines = state.get("guidelines", [])
         guidelines_text = [
-            g.get("content", str(g)) if isinstance(g, dict) else str(g)
-            for g in raw_guidelines
+            g.get("content", str(g)) if isinstance(g, dict) else str(g) for g in raw_guidelines
         ]
 
         context = ReviewContext(
@@ -214,8 +201,7 @@ class ReviewerNodes:
 
         raw_guidelines = state.get("guidelines", [])
         guidelines_text = [
-            g.get("content", str(g)) if isinstance(g, dict) else str(g)
-            for g in raw_guidelines
+            g.get("content", str(g)) if isinstance(g, dict) else str(g) for g in raw_guidelines
         ]
 
         context = ReviewContext(
@@ -239,9 +225,7 @@ class ReviewerNodes:
         resumed_data = interrupt(interrupt_payload)
 
         # Normalize resumed payload
-        approval_status: Literal["pending", "approved", "rejected", "modified"] = (
-            "approved"
-        )
+        approval_status: Literal["pending", "approved", "rejected", "modified"] = "approved"
         approved_actions: list[str] = ["export_markdown"]
 
         if isinstance(resumed_data, ReviewAdvanceCommand):
@@ -253,9 +237,7 @@ class ReviewerNodes:
             approval_status = action_map.get(resumed_data.action, "approved")  # type: ignore[assignment]
             approved_actions = resumed_data.approved_actions
         elif isinstance(resumed_data, dict):
-            raw_action = resumed_data.get(
-                "action", resumed_data.get("status", "approved")
-            )
+            raw_action = resumed_data.get("action", resumed_data.get("status", "approved"))
             if raw_action in ("approved", "approve"):
                 approval_status = "approved"
             elif raw_action in ("rejected", "reject"):

@@ -31,9 +31,7 @@ class LocationValidator:
     - Prunes hallucinated line citations falling outside diff hunks or nonexistent files.
     """
 
-    def __init__(
-        self, clamp_to_intervals: bool = True, reclassify_context: bool = True
-    ) -> None:
+    def __init__(self, clamp_to_intervals: bool = True, reclassify_context: bool = True) -> None:
         self.clamp_to_intervals = clamp_to_intervals
         self.reclassify_context = reclassify_context
 
@@ -81,9 +79,7 @@ class LocationValidator:
                             update={
                                 "line_start": 0,
                                 "line_end": 0,
-                                "description": (
-                                    f"[File-level note for binary change] {draft.description}"
-                                ),
+                                "description": (f"[File-level note for binary change] {draft.description}"),
                             }
                         )
                     )
@@ -108,10 +104,7 @@ class LocationValidator:
                 if self.clamp_to_intervals:
                     clamped_start = min(overlapping_modified)
                     clamped_end = max(overlapping_modified)
-                    if (
-                        clamped_start != draft.line_start
-                        or clamped_end != draft.line_end
-                    ):
+                    if clamped_start != draft.line_start or clamped_end != draft.line_end:
                         logger.info(
                             "Clamping finding lines from %d-%d to %d-%d for %s",
                             draft.line_start,
@@ -135,9 +128,7 @@ class LocationValidator:
                 continue
 
             # Case 3: Line does not touch modified lines. Check if it falls within hunk context
-            is_in_hunk_context = self._is_within_hunk_context(
-                draft.line_start, draft.line_end, target_diff
-            )
+            is_in_hunk_context = self._is_within_hunk_context(draft.line_start, draft.line_end, target_diff)
 
             if is_in_hunk_context and self.reclassify_context:
                 logger.info(
