@@ -1,8 +1,742 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "PR Reviewer API",
+    "title": "AI Pull Request Reviewer API",
+    "description": "Production REST API, relational persistence, and SSE streaming for AI PR reviews.",
     "version": "0.1.0"
   },
-  "paths": {}
+  "paths": {
+    "/api/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Get Health",
+        "description": "Readiness endpoint verifying SQLite database and Ollama connectivity.",
+        "operationId": "get_health_api_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reviews": {
+      "post": {
+        "tags": [
+          "reviews"
+        ],
+        "summary": "Create Review",
+        "description": "Initiate a new review session from a diff and start background analysis.",
+        "operationId": "create_review_api_reviews_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "reviews"
+        ],
+        "summary": "List Reviews",
+        "description": "List recent code review sessions.",
+        "operationId": "list_reviews_api_reviews_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReviewView"
+                  },
+                  "title": "Response List Reviews Api Reviews Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reviews/{id}": {
+      "get": {
+        "tags": [
+          "reviews"
+        ],
+        "summary": "Get Review",
+        "description": "Retrieve full details of a review session including findings and summary.",
+        "operationId": "get_review_api_reviews__id__get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reviews/{id}/advance": {
+      "post": {
+        "tags": [
+          "reviews"
+        ],
+        "summary": "Advance Review",
+        "description": "Resume execution from human approval gate with human review decision.",
+        "operationId": "advance_review_api_reviews__id__advance_post",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewAdvanceCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reviews/{id}/stream": {
+      "get": {
+        "tags": [
+          "stream"
+        ],
+        "summary": "Stream Review",
+        "description": "Stream real-time analysis progress and discovered findings as Server-Sent Events.",
+        "operationId": "stream_review_api_reviews__id__stream_get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Finding": {
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/FindingCategory"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity"
+          },
+          "file_path": {
+            "type": "string",
+            "title": "File Path"
+          },
+          "line_start": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Line Start",
+            "description": "Starting line in the changed file (0 for file-level)"
+          },
+          "line_end": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Line End",
+            "description": "Ending line in the changed file (0 for file-level)"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "Concise description of the finding"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "description": "Detailed explanation and risk analysis"
+          },
+          "suggestion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggestion",
+            "description": "Actionable remediation advice or code diff"
+          },
+          "code_snippet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code Snippet",
+            "description": "Relevant code snippet from diff"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "review_id": {
+            "type": "string",
+            "title": "Review Id"
+          },
+          "file_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Id"
+          },
+          "corroborated_by_tool": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corroborated By Tool"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "accepted",
+              "dismissed"
+            ],
+            "title": "Status",
+            "default": "open"
+          },
+          "dedupe_fingerprint": {
+            "type": "string",
+            "title": "Dedupe Fingerprint",
+            "default": ""
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category",
+          "severity",
+          "file_path",
+          "line_start",
+          "line_end",
+          "title",
+          "description",
+          "review_id"
+        ],
+        "title": "Finding",
+        "description": "Persisted review finding with relational identity and deduplication metadata."
+      },
+      "FindingCategory": {
+        "type": "string",
+        "enum": [
+          "correctness",
+          "security",
+          "maintainability"
+        ],
+        "title": "FindingCategory",
+        "description": "Quality review specialty category."
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "database": {
+            "type": "string",
+            "title": "Database"
+          },
+          "ollama": {
+            "type": "string",
+            "title": "Ollama"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "version",
+          "model",
+          "database",
+          "ollama"
+        ],
+        "title": "HealthResponse"
+      },
+      "ReviewAdvanceCommand": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "reject",
+              "modify"
+            ],
+            "title": "Action",
+            "default": "approve"
+          },
+          "approved_actions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Approved Actions",
+            "description": "List of external actions permitted to execute (e.g. 'export_markdown', 'post_github')"
+          },
+          "feedback": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feedback",
+            "description": "Optional human feedback or modification instructions"
+          },
+          "modified_summary": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modified Summary",
+            "description": "Optional modified review summary dictionary if action is 'modify'"
+          }
+        },
+        "type": "object",
+        "title": "ReviewAdvanceCommand",
+        "description": "Command schema for resuming review execution from the human approval gate."
+      },
+      "ReviewCreate": {
+        "properties": {
+          "repository_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repository Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "default": "Code Review"
+          },
+          "source_type": {
+            "type": "string",
+            "enum": [
+              "local_diff",
+              "git_range",
+              "github_pr"
+            ],
+            "title": "Source Type",
+            "default": "local_diff"
+          },
+          "raw_diff": {
+            "type": "string",
+            "title": "Raw Diff"
+          },
+          "guidelines": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Guidelines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "raw_diff"
+        ],
+        "title": "ReviewCreate",
+        "description": "Payload to initiate a new review session."
+      },
+      "ReviewSummary": {
+        "properties": {
+          "overall_risk": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ],
+            "title": "Overall Risk",
+            "default": "low"
+          },
+          "score": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Score",
+            "description": "Overall health score from 0 (poor) to 100 (clean)",
+            "default": 100
+          },
+          "executive_summary": {
+            "type": "string",
+            "title": "Executive Summary",
+            "description": "High-level narrative summarizing PR changes and findings"
+          },
+          "key_recommendations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Key Recommendations",
+            "description": "Top actionable recommendations"
+          },
+          "category_breakdown": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Category Breakdown",
+            "description": "Finding counts partitioned by category"
+          }
+        },
+        "type": "object",
+        "required": [
+          "executive_summary"
+        ],
+        "title": "ReviewSummary",
+        "description": "Executive review summary synthesizing findings across all specialties."
+      },
+      "ReviewView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "repository_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repository Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "source_type": {
+            "type": "string",
+            "enum": [
+              "local_diff",
+              "git_range",
+              "github_pr"
+            ],
+            "title": "Source Type"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "analyzing",
+              "awaiting_approval",
+              "completed",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "raw_diff_hash": {
+            "type": "string",
+            "title": "Raw Diff Hash"
+          },
+          "summary_markdown": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary Markdown"
+          },
+          "risk_score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Risk Score"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/Finding"
+            },
+            "type": "array",
+            "title": "Findings"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "source_type",
+          "status",
+          "raw_diff_hash"
+        ],
+        "title": "ReviewView",
+        "description": "Full view of a review session."
+      },
+      "Severity": {
+        "type": "string",
+        "enum": [
+          "critical",
+          "high",
+          "medium",
+          "low",
+          "info"
+        ],
+        "title": "Severity",
+        "description": "Finding severity rating with numeric rank comparison support."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
 }
