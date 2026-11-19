@@ -1,0 +1,483 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1380 1760" width="1380" height="1760">
+  <defs>
+    <!-- Modern crisp drop shadows -->
+    <filter id="card-shadow" x="-8%" y="-8%" width="116%" height="124%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.05" />
+      <feDropShadow dx="0" dy="1" stdDeviation="1" flood-color="#0f172a" flood-opacity="0.04" />
+    </filter>
+
+    <filter id="pill-shadow" x="-10%" y="-15%" width="120%" height="140%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="1" stdDeviation="2" flood-color="#0f172a" flood-opacity="0.08" />
+    </filter>
+
+    <!-- Subtle Dot Grid Pattern for background -->
+    <pattern id="dot-grid" x="0" y="0" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#E2E8F0" />
+    </pattern>
+
+    <!-- Arrow markers -->
+    <marker id="arrow-slate" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 2 L 8 5 L 1 8 z" fill="#64748B" />
+    </marker>
+    <marker id="arrow-emerald" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 2 L 8 5 L 1 8 z" fill="#059669" />
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 2 L 8 5 L 1 8 z" fill="#D97706" />
+    </marker>
+    <marker id="arrow-indigo" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 2 L 8 5 L 1 8 z" fill="#4F46E5" />
+    </marker>
+    <marker id="arrow-rose" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 2 L 8 5 L 1 8 z" fill="#E11D48" />
+    </marker>
+    <marker id="arrow-purple" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 2 L 8 5 L 1 8 z" fill="#7C3AED" />
+    </marker>
+  </defs>
+
+  <style>
+    text {
+      font-family: 'Noto Sans', 'Liberation Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      text-rendering: geometricPrecision;
+    }
+    .title-main { font-size: 26px; font-weight: 700; fill: #0F172A; letter-spacing: -0.5px; }
+    .title-sub { font-size: 13.5px; font-weight: 400; fill: #64748B; }
+    .badge-hdr { font-size: 11px; font-weight: 600; }
+    .node-title { font-size: 14px; font-weight: 700; fill: #0F172A; }
+    .node-code { font-family: 'Liberation Mono', Menlo, Monaco, Consolas, monospace; font-size: 13.5px; font-weight: 600; }
+    .node-code-spec { font-family: 'Liberation Mono', Menlo, Monaco, Consolas, monospace; font-size: 12px; font-weight: 600; }
+    .node-desc { font-size: 11px; font-weight: 400; fill: #64748B; }
+    .node-desc-mono { font-family: 'Liberation Mono', monospace; font-size: 10px; }
+    .node-badge { font-size: 8.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+    .legend-title { font-size: 11px; font-weight: 700; fill: #334155; letter-spacing: 0.5px; }
+    .legend-label { font-size: 11px; font-weight: 500; fill: #475569; }
+  </style>
+
+  <!-- Background Canvas -->
+  <rect width="1380" height="1760" fill="#FAFAFA" />
+  <rect width="1380" height="1760" fill="url(#dot-grid)" opacity="0.65" />
+
+  <!-- Outer Frame -->
+  <rect x="24" y="24" width="1332" height="1712" rx="20" fill="none" stroke="#E2E8F0" stroke-width="1.5" />
+
+  <!-- HEADER -->
+  <g transform="translate(60, 56)">
+    <!-- Brand / Component pill -->
+    <rect x="0" y="0" width="176" height="26" rx="13" fill="#EEF2FF" stroke="#C7D2FE" stroke-width="1" />
+    <circle cx="12" cy="13" r="4" fill="#4F46E5" />
+    <text x="24" y="17" class="badge-hdr" fill="#4338CA">LANGGRAPH DAG ENGINE</text>
+
+    <!-- Main Title -->
+    <text x="0" y="58" class="title-main">AI Pull Request Reviewer — Workflow Graph</text>
+    <text x="0" y="80" class="title-sub">Deterministic Directed Acyclic Graph compiled from <tspan font-family="'Liberation Mono', monospace" font-weight="600" fill="#334155">pr_reviewer.engine.graph</tspan></text>
+
+    <!-- Guarantee Badges on Right -->
+    <g transform="translate(800, 8)">
+      <g transform="translate(0, 0)">
+        <rect x="0" y="0" width="142" height="26" rx="6" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1" />
+        <text x="71" y="17" text-anchor="middle" class="badge-hdr" fill="#334155">Zero Cycles · Monotonic</text>
+      </g>
+      <g transform="translate(152, 0)">
+        <rect x="0" y="0" width="152" height="26" rx="6" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1" />
+        <text x="76" y="17" text-anchor="middle" class="badge-hdr" fill="#334155">Max 12 Step Transitions</text>
+      </g>
+      <g transform="translate(314, 0)">
+        <rect x="0" y="0" width="136" height="26" rx="6" fill="#FEF3C7" stroke="#FDE68A" stroke-width="1" />
+        <circle cx="14" cy="13" r="3.5" fill="#D97706" />
+        <text x="74" y="17" text-anchor="middle" class="badge-hdr" fill="#92400E">HITL Gated Barrier</text>
+      </g>
+    </g>
+  </g>
+
+  <!-- Divider Line -->
+  <line x1="60" y1="160" x2="1320" y2="160" stroke="#E2E8F0" stroke-width="1" />
+
+  <!-- PARALLEL SPECIALISTS CONTAINER (BACKGROUND) -->
+  <g transform="translate(75, 582)">
+    <rect x="0" y="0" width="930" height="154" rx="14" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5" stroke-dasharray="6 4" />
+    <rect x="24" y="-11" width="310" height="22" rx="6" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1" />
+    <circle cx="34" cy="0" r="3.5" fill="#6366F1" />
+    <text x="44" y="4" font-size="10" font-weight="700" fill="#475569" letter-spacing="0.5px">PARALLEL SPECIALIST ANALYSIS (ISOLATED RUNS)</text>
+  </g>
+
+  <!-- CONNECTIONS & EDGES -->
+  <g id="edges">
+    <!-- START -> ingest_diff -->
+    <path d="M 540 226 L 540 258" stroke="#64748B" stroke-width="2" marker-end="url(#arrow-slate)" fill="none" />
+
+    <!-- ingest_diff -> parse_and_redact -->
+    <path d="M 540 336 L 540 368" stroke="#64748B" stroke-width="2" marker-end="url(#arrow-slate)" fill="none" />
+
+    <!-- parse_and_redact -> retrieve_guidelines (conditional branch: valid code) -->
+    <path d="M 540 446 L 540 493" stroke="#4F46E5" stroke-width="2" marker-end="url(#arrow-indigo)" fill="none" />
+    <!-- Branch condition label pill -->
+    <rect x="468" y="457" width="144" height="22" rx="11" fill="#EEF2FF" stroke="#C7D2FE" stroke-width="1" />
+    <text x="540" y="472" text-anchor="middle" font-size="10" font-weight="700" fill="#4338CA">has code changes</text>
+
+    <!-- parse_and_redact -> empty_diff_report (conditional branch: empty or binary) -->
+    <!-- Exits right edge of parse_and_redact (x=720, y=408) -> turns to bx=1180, down to empty_diff_report (y=493) -->
+    <path d="M 720 408 L 1166 408 Q 1180 408 1180 422 L 1180 493" stroke="#D97706" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow-amber)" fill="none" />
+    <rect x="800" y="397" width="168" height="22" rx="11" fill="#FEF3C7" stroke="#FDE68A" stroke-width="1" />
+    <text x="884" y="412" text-anchor="middle" font-size="10" font-weight="700" fill="#92400E">empty or binary diff</text>
+
+    <!-- retrieve_guidelines -> Parallel Fan-Out (3 specialists) -->
+    <!-- Drops from y=571 to y=604, then bus line from x=230 to x=850 -->
+    <path d="M 540 571 L 540 604" stroke="#64748B" stroke-width="2" fill="none" />
+    <!-- Rounded left corner to review_correctness -->
+    <path d="M 540 604 L 244 604 Q 230 604 230 616 L 230 624" stroke="#059669" stroke-width="2" marker-end="url(#arrow-emerald)" fill="none" />
+    <!-- Straight center to review_security -->
+    <path d="M 540 604 L 540 624" stroke="#E11D48" stroke-width="2" marker-end="url(#arrow-rose)" fill="none" />
+    <!-- Rounded right corner to review_maintainability -->
+    <path d="M 540 604 L 836 604 Q 850 604 850 616 L 850 624" stroke="#7C3AED" stroke-width="2" marker-end="url(#arrow-purple)" fill="none" />
+
+    <!-- Specialists -> Fan-In Barrier (validate_locations) -->
+    <!-- Left drops from y=722 to y=750, rounds to cx -->
+    <path d="M 230 722 L 230 738 Q 230 750 244 750 L 540 750" stroke="#059669" stroke-width="2" fill="none" />
+    <!-- Right drops from y=722 to y=750, rounds to cx -->
+    <path d="M 850 722 L 850 738 Q 850 750 836 750 L 540 750" stroke="#7C3AED" stroke-width="2" fill="none" />
+    <!-- Center drops straight through y=750 to validate_locations (y=778) -->
+    <path d="M 540 722 L 540 778" stroke="#4F46E5" stroke-width="2" marker-end="url(#arrow-indigo)" fill="none" />
+    <!-- Fan-In badge -->
+    <rect x="485" y="740" width="110" height="20" rx="10" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1" />
+    <text x="540" y="754" text-anchor="middle" font-size="9" font-weight="700" fill="#475569">FAN-IN BARRIER</text>
+
+    <!-- validate_locations -> deduplicate_and_rank -->
+    <path d="M 540 856 L 540 888" stroke="#64748B" stroke-width="2" marker-end="url(#arrow-slate)" fill="none" />
+
+    <!-- deduplicate_and_rank -> static_analysis_compare -->
+    <path d="M 540 966 L 540 998" stroke="#64748B" stroke-width="2" marker-end="url(#arrow-slate)" fill="none" />
+
+    <!-- static_analysis_compare -> synthesize_report -->
+    <path d="M 540 1076 L 540 1108" stroke="#64748B" stroke-width="2" marker-end="url(#arrow-slate)" fill="none" />
+
+    <!-- synthesize_report -> human_approval_gate -->
+    <path d="M 540 1186 L 540 1220" stroke="#D97706" stroke-width="2" marker-end="url(#arrow-amber)" fill="none" />
+
+    <!-- human_approval_gate -> post_or_export -->
+    <path d="M 540 1322 L 540 1360" stroke="#059669" stroke-width="2" marker-end="url(#arrow-emerald)" fill="none" />
+    <rect x="496" y="1332" width="88" height="18" rx="9" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1" />
+    <text x="540" y="1344" text-anchor="middle" font-size="9" font-weight="700" fill="#065F46">APPROVED</text>
+
+    <!-- post_or_export -> finish -->
+    <path d="M 540 1438 L 540 1470" stroke="#64748B" stroke-width="2" marker-end="url(#arrow-slate)" fill="none" />
+
+    <!-- finish -> END -->
+    <path d="M 540 1548 L 540 1580" stroke="#64748B" stroke-width="2" marker-end="url(#arrow-slate)" fill="none" />
+
+    <!-- Fast-path bypass: empty_diff_report -> finish -->
+    <!-- Exits bottom of empty_diff_report (bx=1180, by+bh=571) -> drops to y=1510 -> turns left into finish (x=722) -->
+    <path d="M 1180 571 L 1180 1496 Q 1180 1510 1166 1510 L 722 1510" stroke="#D97706" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow-amber)" fill="none" />
+
+    <!-- Bypass track label card -->
+    <g transform="translate(1105, 1020)" filter="url(#card-shadow)">
+      <rect x="0" y="0" width="150" height="46" rx="8" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1" />
+      <text x="75" y="19" text-anchor="middle" font-size="10" font-weight="700" fill="#92400E">FAST-PATH BYPASS</text>
+      <text x="75" y="34" text-anchor="middle" font-size="9.5" font-weight="500" fill="#B45309">Skips Specialists &amp; Gate</text>
+    </g>
+  </g>
+  <!-- NODES -->
+  <g id="nodes">
+
+    <!-- START Node -->
+    <g transform="translate(490, 190)" filter="url(#pill-shadow)">
+      <rect x="0" y="0" width="100" height="36" rx="18" fill="#0F172A" stroke="#334155" stroke-width="1.5" />
+      <circle cx="18" cy="18" r="4.5" fill="#10B981" />
+      <text x="56" y="23" text-anchor="middle" class="node-code" font-size="12.5" font-weight="700" fill="#FFFFFF">START</text>
+    </g>
+
+    <!-- Node: ingest_diff -->
+    <g transform="translate(360, 260)" filter="url(#card-shadow)">
+      <rect x="0" y="0" width="360" height="76" rx="12" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="1.5" />
+      <!-- Left Accent Bar -->
+      <path d="M 0 12 Q 0 0 12 0 L 12 76 Q 0 76 0 64 Z" fill="#3B82F6" />
+
+      <!-- Node Name -->
+      <text x="24" y="27" class="node-code" fill="#0F172A">ingest_diff</text>
+
+      <!-- Subtitle lines -->
+      <text x="24" y="46" class="node-desc">Unified diff ingestion &amp; file metadata parsing</text>
+      <text x="24" y="62" class="node-desc">Supports local git diffs, commit ranges &amp; GitHub PRs</text>
+
+      
+        <rect x="269.5" y="12" width="74.5" height="18" rx="9" fill="#EFF6FF" />
+        <text x="306.75" y="24" text-anchor="middle" class="node-badge" fill="#1D4ED8">INGESTION</text>
+      
+    </g>
+    
+    <!-- Node: parse_and_redact -->
+    <g transform="translate(360, 370)" filter="url(#card-shadow)">
+      <rect x="0" y="0" width="360" height="76" rx="12" fill="#FFFFFF" stroke="#C7D2FE" stroke-width="1.5" />
+      <!-- Left Accent Bar -->
+      <path d="M 0 12 Q 0 0 12 0 L 12 76 Q 0 76 0 64 Z" fill="#6366F1" />
+
+      <!-- Node Name -->
+      <text x="24" y="27" class="node-code" fill="#0F172A">parse_and_redact</text>
+
+      <!-- Subtitle lines -->
+      <text x="24" y="46" class="node-desc">Parses hunks &amp; computes modified line intervals</text>
+      <text x="24" y="62" class="node-desc">Zero-leakage secret scrubbing ([REDACTED_SECRET])</text>
+
+      
+        <rect x="250.0" y="12" width="94.0" height="18" rx="9" fill="#EEF2FF" />
+        <text x="297.0" y="24" text-anchor="middle" class="node-badge" fill="#4338CA">ROUTING GATE</text>
+      
+    </g>
+    
+    <!-- Node: empty_diff_report -->
+    <g transform="translate(1035, 495)" filter="url(#card-shadow)">
+      <rect x="0" y="0" width="290" height="76" rx="12" fill="#FFFFFF" stroke="#FDE68A" stroke-width="1.5" />
+      <!-- Left Accent Bar -->
+      <path d="M 0 12 Q 0 0 12 0 L 12 76 Q 0 76 0 64 Z" fill="#F59E0B" />
+
+      <!-- Node Name -->
+      <text x="24" y="27" class="node-code" fill="#0F172A">empty_diff_report</text>
+
+      <!-- Subtitle lines -->
+      <text x="24" y="46" class="node-desc">Generates 100/100 score report for empty diffs</text>
+      <text x="24" y="62" class="node-desc">Fast exit for binary-only or empty commits</text>
+
+      
+        <rect x="199.5" y="12" width="74.5" height="18" rx="9" fill="#FEF3C7" />
+        <text x="236.75" y="24" text-anchor="middle" class="node-badge" fill="#92400E">FAST EXIT</text>
+      
+    </g>
+    
+    <!-- Node: retrieve_guidelines -->
+    <g transform="translate(360, 495)" filter="url(#card-shadow)">
+      <rect x="0" y="0" width="360" height="76" rx="12" fill="#FFFFFF" stroke="#BBF7D0" stroke-width="1.5" />
+      <!-- Left Accent Bar -->
+      <path d="M 0 12 Q 0 0 12 0 L 12 76 Q 0 76 0 64 Z" fill="#10B981" />
+
+      <!-- Node Name -->
+      <text x="24" y="27" class="node-code" fill="#0F172A">retrieve_guidelines</text>
+
+      <!-- Subtitle lines -->
+      <text x="24" y="46" class="node-desc">Semantic search against ChromaDB style guide store</text>
+      <text x="24" y="62" class="node-desc">Retrieves relevant repository engineering conventions</text>
+
+      
+        <rect x="250.0" y="12" width="94.0" height="18" rx="9" fill="#F0FDF4" />
+        <text x="297.0" y="24" text-anchor="middle" class="node-badge" fill="#166534">CHROMADB RAG</text>
+      
+    </g>
+    
+    <!-- Node: review_correctness -->
+    <g transform="translate(87, 626)" filter="url(#card-shadow)">
+      <rect x="0" y="0" width="286" height="96" rx="12" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="1.5" />
+      <path d="M 0 12 Q 0 0 12 0 L 12 96 Q 0 96 0 84 Z" fill="#059669" />
+      <text x="18" y="26" class="node-code-spec" fill="#065F46">review_correctness</text>
+      <text x="18" y="48" class="node-desc">Logic bugs, off-by-one errors,</text>
+      <text x="18" y="65" class="node-desc">null safety &amp; boundary faults</text>
+      <text x="18" y="82" class="node-desc-mono" fill="#047857">out: correctness_findings</text>
+      <rect x="196" y="12" width="76" height="18" rx="9" fill="#ECFDF5" />
+      <text x="234" y="24" text-anchor="middle" class="node-badge" fill="#047857">SPECIALIST</text>
+    </g>
+
+    <!-- Node: review_security -->
+    <g transform="translate(397, 626)" filter="url(#card-shadow)">
+      <rect x="0" y="0" width="286" height="96" rx="12" fill="#FFFFFF" stroke="#FECDD3" stroke-width="1.5" />
+      <path d="M 0 12 Q 0 0 12 0 L 12 96 Q 0 96 0 84 Z" fill="#E11D48" />
+      <text x="18" y="26" class="node-code-spec" fill="#9F1239">review_security</text>
+      <text x="18" y="48" class="node-desc">OWASP flaws, injections, path</text>
+      <text x="18" y="65" class="node-desc">traversal &amp; leaked secrets</text>
+      <text x="18" y="82" class="node-desc-mono" fill="#BE123C">out: security_findings</text>
+      <rect x="196" y="12" width="76" height="18" rx="9" fill="#FFF1F2" />
+      <text x="234" y="24" text-anchor="middle" class="node-badge" fill="#BE123C">SPECIALIST</text>
+    </g>
+
+    <!-- Node: review_maintainability -->
+    <g transform="translate(707, 626)" filter="url(#card-shadow)">
+      <rect x="0" y="0" width="286" height="96" rx="12" fill="#FFFFFF" stroke="#DDD6FE" stroke-width="1.5" />
+      <path d="M 0 12 Q 0 0 12 0 L 12 96 Q 0 96 0 84 Z" fill="#7C3AED" />
+      <text x="18" y="26" class="node-code-spec" fill="#5B21B6">review_maintainability</text>
+      <text x="18" y="48" class="node-desc">Naming standards, complexity,</text>
+      <text x="18" y="65" class="node-desc">type annotations &amp; docstrings</text>
+      <text x="18" y="82" class="node-desc-mono" fill="#6D28D9">out: maintainability_findings</text>
+      <rect x="196" y="12" width="76" height="18" rx="9" fill="#F5F3FF" />
+      <text x="234" y="24" text-anchor="middle" class="node-badge" fill="#6D28D9">SPECIALIST</text>
+    </g>
+
+    <!-- Node: validate_locations -->
+    <g transform="translate(360, 780)" filter="url(#card-shadow)">
+      <rect x="0" y="0" width="360" height="76" rx="12" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="1.5" />
+      <!-- Left Accent Bar -->
+      <path d="M 0 12 Q 0 0 12 0 L 12 76 Q 0 76 0 64 Z" fill="#2563EB" />
+
+      <!-- Node Name -->
+      <text x="24" y="27" class="node-code" fill="#0F172A">validate_locations</text>
+
+      <!-- Subtitle lines -->
+      <text x="24" y="46" class="node-desc">Runs LocationValidator against modified line intervals</text>
+      <text x="24" y="62" class="node-desc">Prunes line hallucinations; clamps context notes</text>
+
+      
+        <rect x="269.5" y="12" width="74.5" height="18" rx="9" fill="#EFF6FF" />
+        <text x="306.75" y="24" text-anchor="middle" class="node-badge" fill="#1D4ED8">VALIDATOR</text>
+      
+    </g>
+    
+    <!-- Node: deduplicate_and_rank -->
+    <g transform="translate(360, 890)" filter="url(#card-shadow)">
+      <rect x="0" y="0" width="360" height="76" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" />
+      <!-- Left Accent Bar -->
+      <path d="M 0 12 Q 0 0 12 0 L 12 76 Q 0 76 0 64 Z" fill="#475569" />
+
+      <!-- Node Name -->
+      <text x="24" y="27" class="node-code" fill="#0F172A">deduplicate_and_rank</text>
+
+      <!-- Subtitle lines -->
+      <text x="24" y="46" class="node-desc">Fuzzy fingerprinting to merge overlapping findings</text>
+      <text x="24" y="62" class="node-desc">Ranks by severity: critical &gt; high &gt; medium &gt; low &gt; info</text>
+
+      
+        <rect x="250.0" y="12" width="94.0" height="18" rx="9" fill="#F8FAFC" />
+        <text x="297.0" y="24" text-anchor="middle" class="node-badge" fill="#475569">DEDUP &amp; RANK</text>
+      
+    </g>
+    
+    <!-- Node: static_analysis_compare -->
+    <g transform="translate(360, 1000)" filter="url(#card-shadow)">
+      <rect x="0" y="0" width="360" height="76" rx="12" fill="#FFFFFF" stroke="#BBF7D0" stroke-width="1.5" />
+      <!-- Left Accent Bar -->
+      <path d="M 0 12 Q 0 0 12 0 L 12 76 Q 0 76 0 64 Z" fill="#16A34A" />
+
+      <!-- Node Name -->
+      <text x="24" y="27" class="node-code" fill="#0F172A">static_analysis_compare</text>
+
+      <!-- Subtitle lines -->
+      <text x="24" y="46" class="node-desc">Corroborates findings with local Ruff &amp; Bandit linters</text>
+      <text x="24" y="62" class="node-desc">Boosts confidence score when verified by tooling</text>
+
+      
+        <rect x="250.0" y="12" width="94.0" height="18" rx="9" fill="#F0FDF4" />
+        <text x="297.0" y="24" text-anchor="middle" class="node-badge" fill="#15803D">STATIC TOOLS</text>
+      
+    </g>
+    
+    <!-- Node: synthesize_report -->
+    <g transform="translate(360, 1110)" filter="url(#card-shadow)">
+      <rect x="0" y="0" width="360" height="76" rx="12" fill="#FFFFFF" stroke="#C7D2FE" stroke-width="1.5" />
+      <!-- Left Accent Bar -->
+      <path d="M 0 12 Q 0 0 12 0 L 12 76 Q 0 76 0 64 Z" fill="#4F46E5" />
+
+      <!-- Node Name -->
+      <text x="24" y="27" class="node-code" fill="#0F172A">synthesize_report</text>
+
+      <!-- Subtitle lines -->
+      <text x="24" y="46" class="node-desc">Synthesizes structured Markdown report &amp; executive summary</text>
+      <text x="24" y="62" class="node-desc">Computes overall risk score (0-100) &amp; category metrics</text>
+
+      
+        <rect x="269.5" y="12" width="74.5" height="18" rx="9" fill="#EEF2FF" />
+        <text x="306.75" y="24" text-anchor="middle" class="node-badge" fill="#4338CA">SYNTHESIS</text>
+      
+    </g>
+    
+    <!-- human_approval_gate -->
+    <g transform="translate(345, 1222)" filter="url(#card-shadow)">
+      <rect x="0" y="0" width="390" height="100" rx="14" fill="#FFFDF5" stroke="#FBBF24" stroke-width="2" />
+      <path d="M 0 14 Q 0 0 14 0 L 14 100 Q 0 100 0 86 Z" fill="#D97706" />
+
+      <!-- Gate Icon / Status -->
+      <rect x="24" y="16" width="24" height="24" rx="6" fill="#FEF3C7" />
+      <path d="M 32 23 L 32 33 M 40 23 L 40 33" stroke="#B45309" stroke-width="2.5" stroke-linecap="round" />
+
+      <text x="56" y="32" class="node-code" font-size="14.5" fill="#92400E">human_approval_gate</text>
+      <text x="24" y="56" class="node-desc">Invokes <tspan font-family="'Liberation Mono', monospace" font-weight="600" fill="#B45309">interrupt()</tspan> — halts execution until user review</text>
+      <text x="24" y="72" class="node-desc">Durable checkpoint persisted via <tspan font-family="'Liberation Mono', monospace" font-weight="600" fill="#334155">AsyncSqliteSaver</tspan></text>
+      <text x="24" y="88" class="node-desc">Resumes on command: <tspan font-family="'Liberation Mono', monospace" font-size="10" fill="#047857">approved</tspan> | <tspan font-family="'Liberation Mono', monospace" font-size="10" fill="#B91C1C">rejected</tspan> | <tspan font-family="'Liberation Mono', monospace" font-size="10" fill="#B45309">modified</tspan></text>
+
+      <rect x="262" y="14" width="112" height="20" rx="10" fill="#FEF3C7" />
+      <text x="318" y="27" text-anchor="middle" font-size="9" font-weight="700" fill="#B45309">HITL CHECKPOINT</text>
+    </g>
+
+    <!-- Node: post_or_export -->
+    <g transform="translate(360, 1362)" filter="url(#card-shadow)">
+      <rect x="0" y="0" width="360" height="76" rx="12" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="1.5" />
+      <!-- Left Accent Bar -->
+      <path d="M 0 12 Q 0 0 12 0 L 12 76 Q 0 76 0 64 Z" fill="#059669" />
+
+      <!-- Node Name -->
+      <text x="24" y="27" class="node-code" fill="#0F172A">post_or_export</text>
+
+      <!-- Subtitle lines -->
+      <text x="24" y="46" class="node-desc">Executes approved external actions &amp; output side-effects</text>
+      <text x="24" y="62" class="node-desc">Submits GitHub comments via REST API or exports Markdown</text>
+
+      
+        <rect x="250.0" y="12" width="94.0" height="18" rx="9" fill="#ECFDF5" />
+        <text x="297.0" y="24" text-anchor="middle" class="node-badge" fill="#047857">SIDE EFFECTS</text>
+      
+    </g>
+    
+    <!-- Node: finish -->
+    <g transform="translate(360, 1472)" filter="url(#card-shadow)">
+      <rect x="0" y="0" width="360" height="76" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" />
+      <!-- Left Accent Bar -->
+      <path d="M 0 12 Q 0 0 12 0 L 12 76 Q 0 76 0 64 Z" fill="#0F172A" />
+
+      <!-- Node Name -->
+      <text x="24" y="27" class="node-code" fill="#0F172A">finish</text>
+
+      <!-- Subtitle lines -->
+      <text x="24" y="46" class="node-desc">Finalizes review status &amp; computes final execution telemetry</text>
+      <text x="24" y="62" class="node-desc">Persists durable review record in SQLite (reviewer.db)</text>
+
+      
+        <rect x="250.0" y="12" width="94.0" height="18" rx="9" fill="#F1F5F9" />
+        <text x="297.0" y="24" text-anchor="middle" class="node-badge" fill="#334155">FINALIZATION</text>
+      
+    </g>
+    
+    <!-- END Node -->
+    <g transform="translate(490, 1582)" filter="url(#pill-shadow)">
+      <rect x="0" y="0" width="100" height="36" rx="18" fill="#0F172A" stroke="#334155" stroke-width="1.5" />
+      <circle cx="18" cy="18" r="4.5" fill="#EF4444" />
+      <text x="56" y="23" text-anchor="middle" class="node-code" font-size="12.5" font-weight="700" fill="#FFFFFF">END</text>
+    </g>
+  </g>
+
+  <!-- FOOTER & LEGEND -->
+  <g transform="translate(60, 1660)">
+    <line x1="0" y1="0" x2="1260" y2="0" stroke="#E2E8F0" stroke-width="1" />
+
+    <!-- Row 1: Section Title on left, Source Stamp on right -->
+    <text x="0" y="28" class="legend-title">ARCHITECTURE SPECIFICATION &amp; GUARANTEES</text>
+    <text x="1260" y="28" text-anchor="end" font-size="11" font-weight="500" fill="#64748B">Source: <tspan font-family="'Liberation Mono', monospace" font-weight="600" fill="#334155">pr_reviewer/engine/graph.py</tspan> · <tspan fill="#475569">StateGraph[ReviewerState]</tspan></text>
+
+    <!-- Row 2: 5 Legend Items evenly spaced across the canvas -->
+    <g transform="translate(0, 52)">
+      <!-- Item 1: Processing Step -->
+      <g transform="translate(0, 0)">
+        <rect x="0" y="2" width="14" height="14" rx="3" fill="#EEF2FF" stroke="#6366F1" stroke-width="1.5" />
+        <text x="22" y="13" class="legend-label">Ingestion &amp; Pipeline Step</text>
+      </g>
+
+      <!-- Item 2: Parallel Specialist -->
+      <g transform="translate(240, 0)">
+        <rect x="0" y="2" width="14" height="14" rx="3" fill="#F0FDF4" stroke="#059669" stroke-width="1.5" />
+        <text x="22" y="13" class="legend-label">Specialist LLM Node</text>
+      </g>
+
+      <!-- Item 3: HITL Gate -->
+      <g transform="translate(480, 0)">
+        <rect x="0" y="2" width="14" height="14" rx="3" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5" />
+        <text x="22" y="13" class="legend-label">Human Gate (<tspan font-family="'Liberation Mono', monospace">interrupt()</tspan>)</text>
+      </g>
+
+      <!-- Item 4: Conditional / Fast Exit -->
+      <g transform="translate(740, 0)">
+        <line x1="0" y1="9" x2="20" y2="9" stroke="#D97706" stroke-width="2" stroke-dasharray="4 3" />
+        <text x="28" y="13" class="legend-label">Fast-Exit Bypass Edge</text>
+      </g>
+
+      <!-- Item 5: State Persistence -->
+      <g transform="translate(1000, 0)">
+        <circle cx="6" cy="9" r="5" fill="#3B82F6" />
+        <text x="18" y="13" class="legend-label">SQLite Checkpointing</text>
+      </g>
+    </g>
+  </g>
+
+</svg>
