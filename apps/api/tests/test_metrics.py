@@ -68,9 +68,7 @@ def test_metrics_lifecycle_and_zero_leakage() -> None:
         ]
         for key in payload:
             for forbidden in forbidden_keywords:
-                assert (
-                    forbidden not in key.lower()
-                ), f"Forbidden field '{key}' found in metrics"
+                assert forbidden not in key.lower(), f"Forbidden field '{key}' found in metrics"
 
     finally:
         logger.removeHandler(handler)
