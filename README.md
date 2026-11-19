@@ -171,6 +171,21 @@ Out-of-the-box diff datasets are provided in `apps/api/sample_data/`:
 
 ---
 
+## REST API & SSE Event Streaming Reference
+
+FastAPI application exposes production endpoints for review orchestration, status inspection, and real-time streaming:
+
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `GET` | `/api/health` | Readiness diagnostic reporting SQLite connectivity, Ollama reachability, model, and version |
+| `POST` | `/api/reviews` | Create review session from unified diff payload (`ReviewCreate`) and launch background analysis |
+| `GET` | `/api/reviews` | List recent review sessions ordered by newest first |
+| `GET` | `/api/reviews/{id}` | Retrieve full review details (`ReviewView`) including summary and structured findings |
+| `POST` | `/api/reviews/{id}/advance` | Resume paused review at `human_approval_gate` via `ReviewAdvanceCommand` (approve/reject/modify) |
+| `GET` | `/api/reviews/{id}/stream` | Server-Sent Events (`text/event-stream`) streaming real-time node progress and discovered findings |
+
+---
+
 ## Configuration
 
 Settings are configured via environment variables prefixed with `REVIEWER_` or via `.env`:
@@ -183,4 +198,9 @@ Settings are configured via environment variables prefixed with `REVIEWER_` or v
 | `REVIEWER_LLM_MAX_RETRIES` | `2` | Number of retry attempts on malformed JSON |
 | `REVIEWER_CHECKPOINT_PATH` | `data/checkpoints.db` | SQLite checkpoint storage database |
 | `REVIEWER_DATABASE_PATH` | `data/reviewer.db` | Relational application database |
+| `REVIEWER_CHROMA_PATH` | `data/chroma` | ChromaDB vector store directory for guidelines |
+| `REVIEWER_EMBEDDING_MODEL` | `nomic-embed-text` | Embedding model tag for coding guidelines |
+| `REVIEWER_EMBEDDING_TIMEOUT_SECONDS` | `120.0` | Timeout for ChromaDB embedding generation |
 | `REVIEWER_MAX_DIFF_SIZE_KB` | `1024` | Maximum allowable diff file size |
+| `REVIEWER_CORS_ORIGINS` | `["http://localhost:5173"]` | Allowed CORS origins for browser web application |
+| `REVIEWER_GITHUB_TOKEN` | `None` | Optional GitHub personal access token for read/write APIs |

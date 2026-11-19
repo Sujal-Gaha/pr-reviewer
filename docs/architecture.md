@@ -94,28 +94,29 @@ flowchart TD
 
 ### 2.2 Node Transition Table
 
-| Step | Node Name | Execution Type | Description |
-| :--- | :--- | :--- | :--- |
-| 1 | `ingest_diff` | Sequential | Parses raw diff input into serialized `FileDiff` structures. |
-| 2 | `parse_and_redact` | Conditional Router | Checks for empty or binary diffs; routes to `empty_diff_report` or `retrieve_guidelines`. |
-| 2a | `empty_diff_report` | Fast-Path Terminal | Generates clean 100/100 summary for binary/empty diffs and routes to `finish`. |
-| 3 | `retrieve_guidelines` | Fan-Out Origin | Loads team standards from ChromaDB and branches to specialists. |
-| 4 | `review_correctness` | Parallel Branch | Evaluates edge cases, null safety, and logic errors. |
-| 5 | `review_security` | Parallel Branch | Identifies OWASP vulnerabilities and hardcoded `[REDACTED_SECRET]` tokens. |
-| 6 | `review_maintainability`| Parallel Branch | Analyzes naming, cyclomatic complexity, docstrings, and typing. |
-| 7 | `validate_locations` | Fan-In Barrier | Re-synchronizes parallel branches and runs `LocationValidator`. |
-| 8 | `deduplicate_and_rank` | Sequential | Fuzzy proximity deduplication and strict severity sorting. |
-| 9 | `static_analysis_compare`| Sequential | Cross-corroborates linter alerts (Ruff/Bandit). |
-| 10 | `synthesize_report` | Sequential | Generates executive narrative, score, and recommendations. |
-| 11 | `human_approval_gate` | Interrupt Barrier | Calls `interrupt()`, commits state to SQLite, and halts until approved. |
-| 12 | `post_or_export` | Gated Action | Executes approved side-effects (`export_markdown`, `post_github`). |
-| 13 | `finish` | Terminal | Records durable domain records in `reviewer.db`. |
+| Step | Node Name                 | Execution Type     | Description                                                                               |
+| :--- | :------------------------ | :----------------- | :---------------------------------------------------------------------------------------- |
+| 1    | `ingest_diff`             | Sequential         | Parses raw diff input into serialized `FileDiff` structures.                              |
+| 2    | `parse_and_redact`        | Conditional Router | Checks for empty or binary diffs; routes to `empty_diff_report` or `retrieve_guidelines`. |
+| 2a   | `empty_diff_report`       | Fast-Path Terminal | Generates clean 100/100 summary for binary/empty diffs and routes to `finish`.            |
+| 3    | `retrieve_guidelines`     | Fan-Out Origin     | Loads team standards from ChromaDB and branches to specialists.                           |
+| 4    | `review_correctness`      | Parallel Branch    | Evaluates edge cases, null safety, and logic errors.                                      |
+| 5    | `review_security`         | Parallel Branch    | Identifies OWASP vulnerabilities and hardcoded `[REDACTED_SECRET]` tokens.                |
+| 6    | `review_maintainability`  | Parallel Branch    | Analyzes naming, cyclomatic complexity, docstrings, and typing.                           |
+| 7    | `validate_locations`      | Fan-In Barrier     | Re-synchronizes parallel branches and runs `LocationValidator`.                           |
+| 8    | `deduplicate_and_rank`    | Sequential         | Fuzzy proximity deduplication and strict severity sorting.                                |
+| 9    | `static_analysis_compare` | Sequential         | Cross-corroborates linter alerts (Ruff/Bandit).                                           |
+| 10   | `synthesize_report`       | Sequential         | Generates executive narrative, score, and recommendations.                                |
+| 11   | `human_approval_gate`     | Interrupt Barrier  | Calls `interrupt()`, commits state to SQLite, and halts until approved.                   |
+| 12   | `post_or_export`          | Gated Action       | Executes approved side-effects (`export_markdown`, `post_github`).                        |
+| 13   | `finish`                  | Terminal           | Records durable domain records in `reviewer.db`.                                          |
 
 ### 2.3 Graph Termination Proof
+
 - **Zero Cycle Invariant:** The graph topology has strictly monotonic edge transitions and contains zero backward or loop edges.
 - **Bounded Step Limit:** Any diff follows one of two deterministic paths:
-  - *Empty/Binary path:* Exactly 4 step transitions.
-  - *Parallel review path:* Exactly 11 step transitions.
+  - _Empty/Binary path:_ Exactly 4 step transitions.
+  - _Parallel review path:_ Exactly 11 step transitions.
 - **Recursion Backstop:** Compiled with `recursion_limit=50`. Verified by automated test `test_graph_termination_bounded_steps`.
 
 ---
@@ -141,7 +142,9 @@ To eliminate hallucinated line numbers in LLM review findings, the parser and va
 ## 4. Privacy, Security & Secret Redaction
 
 ### 4.1 Zero-Leakage Credential Scrubbing
+
 Before any diff content is passed to LLMs or stored:
+
 1. `redactor.py` executes high-entropy regex scans covering:
    - AWS access keys (`AKIA...`) and secret keys
    - GitHub/GitLab personal access tokens (`ghp_...`, `glpat_...`)
@@ -150,10 +153,13 @@ Before any diff content is passed to LLMs or stored:
 2. Matched tokens are replaced with `[REDACTED_SECRET]` while preserving code structure and line intervals.
 
 ### 4.2 Security Specialist Calibration
+
 The security prompt (`SECURITY_PROMPT` in `llm/prompts.py`) is explicitly calibrated:
-> *"Any code line containing `[REDACTED_SECRET]` indicates a confirmed hardcoded credential scrubbed prior to transmission. You MUST generate a finding with category 'security', severity 'critical', titled 'Hardcoded Secret Detected', and recommend extracting credentials into environment variables or secrets managers."*
+
+> _"Any code line containing `[REDACTED_SECRET]` indicates a confirmed hardcoded credential scrubbed prior to transmission. You MUST generate a finding with category 'security', severity 'critical', titled 'Hardcoded Secret Detected', and recommend extracting credentials into environment variables or secrets managers."_
 
 ### 4.3 Structured Metric Privacy
+
 Metrics emitted to `pr_reviewer.metrics` contain only aggregate counters (latency, file count, additions, deletions, finding counts). **No repository source code, diff hunks, prompt text, or credentials are ever logged.**
 
 ---
@@ -196,3 +202,44 @@ apps/api/data/
    - Renders findings table and summary panel.
    - Prompts for action: `[a]pprove`, `[r]eject`, `[m]odify`.
    - Resumes execution immediately with user's decision.
+
+---
+
+## 7. REST API & Server-Sent Events (SSE) Streaming
+
+The FastAPI backend exposes endpoints for review session lifecycle management, concurrency control, and streaming execution updates:
+
+### 7.1 Endpoint Catalog
+
+| Method | Path                        | Summary               | Description                                                                                                   |
+| :----- | :-------------------------- | :-------------------- | :------------------------------------------------------------------------------------------------------------ |
+| `GET`  | `/api/health`               | Health & Readiness    | Returns operational status, Ollama reachability, model, and database connection state                         |
+| `POST` | `/api/reviews`              | Create Review Session | Ingests raw unified diff payload (`ReviewCreate`), creates relational records, and starts background analysis |
+| `GET`  | `/api/reviews`              | List Reviews          | Returns recent review session summaries                                                                       |
+| `GET`  | `/api/reviews/{id}`         | Review Details        | Retrieves full `ReviewView` including summary, metrics, and structured findings                               |
+| `POST` | `/api/reviews/{id}/advance` | Human Gate Decision   | Delivers `ReviewAdvanceCommand` to resume graph from `human_approval_gate`                                    |
+| `GET`  | `/api/reviews/{id}/stream`  | SSE Progress Stream   | Emits Server-Sent Events (`text/event-stream`) with node progress and discovered findings                     |
+
+### 7.2 Per-Review Concurrency Control & HTTP 409 Conflict
+
+To prevent race conditions and conflicting state updates on active review sessions:
+
+1. `ReviewerService` maintains an in-memory dictionary of per-review locks (`_locks: dict[str, asyncio.Lock]`).
+2. When a command or background analysis executes on a `review_id`, the lock is acquired.
+3. If an overlapping operation is attempted while the lock is active, the service immediately raises `ReviewConflictError` returning `HTTP 409 Conflict` with envelope:
+   ```json
+   {
+     "detail": "Review session <id> is currently processing another operation",
+     "code": "review_conflict"
+   }
+   ```
+
+### 7.3 Streaming Event Protocol
+
+The SSE stream emits structured JSON payloads conforming to `ReviewStreamEvent`:
+
+- `node_start`: Emitted when any LangGraph node starts processing (`ingest_diff`, `parse_and_redact`, specialists, `validate_locations`, etc.).
+- `finding_discovered`: Emitted as findings are validated and deduplicated.
+- `awaiting_approval`: Emitted when graph execution reaches `human_approval_gate`.
+- `completed`: Emitted when all post-approval export tasks finish.
+- `error`: Emitted if an unexpected failure occurs during background execution.
