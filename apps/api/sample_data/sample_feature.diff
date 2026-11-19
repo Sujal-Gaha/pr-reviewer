@@ -1,0 +1,68 @@
+diff --git a/src/auth/service.py b/src/auth/service.py
+new file mode 100644
+index 0000000..8a91c32
+--- /dev/null
++++ b/src/auth/service.py
+@@ -0,0 +1,38 @@
++"""Authentication and token verification service."""
++
++import time
++from typing import Any
++
++
++class AuthService:
++    def __init__(self, secret_key: str, token_ttl_seconds: int = 3600) -> None:
++        self.secret_key = secret_key
++        self.token_ttl_seconds = token_ttl_seconds
++
++    def create_session(self, user_id: str, roles: list[str]) -> dict[str, Any]:
++        """Generate a user session payload with expiration timestamp."""
++        now = int(time.time())
++        return {
++            "user_id": user_id,
++            "roles": roles,
++            "issued_at": now,
++            "expires_at": now + self.token_ttl_seconds,
++        }
++
++    def is_session_valid(self, session: dict[str, Any]) -> bool:
++        """Verify session is not expired and has valid user_id."""
++        if not session.get("user_id"):
++            return False
++        expires_at = session.get("expires_at", 0)
++        return time.time() < expires_at
++
++    def has_role(self, session: dict[str, Any], required_role: str) -> bool:
++        """Check if user session holds the necessary permission role."""
++        if not self.is_session_valid(session):
++            return False
++        user_roles = session.get("roles", [])
++        return required_role in user_roles
+diff --git a/src/frontend/utils.ts b/src/frontend/utils.ts
+new file mode 100644
+index 0000000..7c21e05
+--- /dev/null
++++ b/src/frontend/utils.ts
+@@ -0,0 +1,24 @@
++/**
++ * Frontend date and currency formatting utilities.
++ */
++
++export function formatDateTime(isoString: string): string {
++  const date = new Date(isoString);
++  if (Number.isNaN(date.getTime())) {
++    return "Invalid Date";
++  }
++  return new Intl.DateTimeFormat("en-US", {
++    dateStyle: "medium",
++    timeStyle: "short",
++  }).format(date);
++}
++
++export function formatCurrency(amount: number, currency = "USD"): string {
++  return new Intl.NumberFormat("en-US", {
++    style: "currency",
++    currency,
++    minimumFractionDigits: 2,
++  }).format(amount);
++}

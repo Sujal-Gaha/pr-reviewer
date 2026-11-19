@@ -1,0 +1,14 @@
+diff --git a/assets/badge.png b/assets/badge.png
+new file mode 100644
+index 0000000..e69de29
+Binary files /dev/null and b/assets/badge.png differ
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index 1a2b3c4..5d6e7f8 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -1,5 +1,5 @@
+ lockfileVersion: '9.0'
+ importers:
+   .:
+-    version: 0.1.0
++    version: 0.2.0
