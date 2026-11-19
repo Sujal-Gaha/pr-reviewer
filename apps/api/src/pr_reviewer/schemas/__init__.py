@@ -1,5 +1,15 @@
 """Domain schemas for review findings, summaries, and commands."""
 
+from pr_reviewer.schemas.events import (
+    AwaitingApprovalEvent,
+    CompletedEvent,
+    ErrorEvent,
+    FindingDiscoveredEvent,
+    NodeStartEvent,
+    ReviewEventType,
+    ReviewStreamEvent,
+    format_sse,
+)
 from pr_reviewer.schemas.findings import (
     Finding,
     FindingCategory,
@@ -21,17 +31,25 @@ from pr_reviewer.schemas.review import (
 
 __all__ = [
     "ApprovalStatus",
+    "AwaitingApprovalEvent",
+    "CompletedEvent",
+    "ErrorEvent",
     "Finding",
     "FindingCategory",
+    "FindingDiscoveredEvent",
     "FindingDraft",
     "FindingStatus",
+    "NodeStartEvent",
     "OverallRisk",
     "ReviewAdvanceCommand",
     "ReviewCreate",
+    "ReviewEventType",
     "ReviewStatus",
+    "ReviewStreamEvent",
     "ReviewSummary",
     "ReviewView",
     "Severity",
     "SourceType",
     "compute_fingerprint",
+    "format_sse",
 ]
