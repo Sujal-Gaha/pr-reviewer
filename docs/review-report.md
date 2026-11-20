@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> **Audit Status Notice:** This document records the architectural and requirements audit performed for implementation plan **v1.1**. It has been superseded by the **v1.2** revision log, threat model, and updated phase deliverables detailed in [`docs/implementation-plan.md`](file:///home/sujal/programming/personal/pr-reviewer/docs/implementation-plan.md#L1047-L1110).
+
 # AI Pull Request Reviewer — Independent Architectural & Plan Review Report
 
 **Reviewer:** Independent Principal Systems & LangGraph Architect  
