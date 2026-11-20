@@ -211,17 +211,19 @@ The FastAPI backend exposes endpoints for review session lifecycle management, c
 
 ### 7.1 Endpoint Catalog
 
-| Method   | Path                        | Summary               | Description                                                                                                   |
-| :------- | :-------------------------- | :-------------------- | :------------------------------------------------------------------------------------------------------------ |
-| `GET`    | `/api/health`               | Health & Readiness    | Returns operational status, Ollama reachability, model, and database connection state                         |
-| `POST`   | `/api/reviews`              | Create Review Session | Ingests raw unified diff payload (`ReviewCreate`), creates relational records, and starts background analysis |
-| `GET`    | `/api/reviews`              | List Reviews          | Returns recent review session summaries                                                                       |
-| `GET`    | `/api/reviews/{id}`         | Review Details        | Retrieves full `ReviewView` including summary, metrics, and structured findings                               |
-| `POST`   | `/api/reviews/{id}/advance` | Human Gate Decision   | Delivers `ReviewAdvanceCommand` to resume graph from `human_approval_gate`                                    |
-| `GET`    | `/api/reviews/{id}/stream`  | SSE Progress Stream   | Emits Server-Sent Events (`text/event-stream`) with node progress and discovered findings                     |
-| `POST`   | `/api/guidelines`           | Ingest Guideline      | Ingests markdown rule document, stores metadata in SQLite, and indexes embeddings into ChromaDB               |
-| `GET`    | `/api/guidelines`           | List Guidelines       | Lists all stored coding standards and rule chunk counts                                                       |
-| `DELETE` | `/api/guidelines/{id}`      | Delete Guideline      | Removes guideline from both SQLite and ChromaDB vector collection                                             |
+| Method | Path                  | Summary               | Description                                                                                                         |
+| :----- | :-------------------- | :-------------------- | :------------------------------------------------------------------------------------------------------------------ |
+| `GET`  | `/api/health`         | Health & Readiness    | Returns operational status, Ollama reachability, model, and database connection state                               |
+| `POST` | `/api/reviews`        | Create Review Session | Ingests raw unified diff payload (`ReviewCreate`), creates relational records, and starts background analysis       |
+| `POST` | `/api/github/reviews` | GitHub PR Review      | Ingests GitHub PR metadata & diff read-only (`GitHubReviewCreate`), creates relational records, and starts analysis |
+| `GET`  | `/api/reviews`        | List Reviews          | Returns recent review session summaries                                                                             |
+
+| `GET` | `/api/reviews/{id}` | Review Details | Retrieves full `ReviewView` including summary, metrics, and structured findings |
+| `POST` | `/api/reviews/{id}/advance` | Human Gate Decision | Delivers `ReviewAdvanceCommand` to resume graph from `human_approval_gate` |
+| `GET` | `/api/reviews/{id}/stream` | SSE Progress Stream | Emits Server-Sent Events (`text/event-stream`) with node progress and discovered findings |
+| `POST` | `/api/guidelines` | Ingest Guideline | Ingests markdown rule document, stores metadata in SQLite, and indexes embeddings into ChromaDB |
+| `GET` | `/api/guidelines` | List Guidelines | Lists all stored coding standards and rule chunk counts |
+| `DELETE` | `/api/guidelines/{id}` | Delete Guideline | Removes guideline from both SQLite and ChromaDB vector collection |
 
 ### 7.2 Per-Review Concurrency Control & HTTP 409 Conflict
 
@@ -265,3 +267,33 @@ Team coding guidelines and style rules are ingested as Markdown files, parsed in
 - **Standalone Diff Staging:** When analyzing standalone diffs without a local git repository, files are staged into a `tempfile.TemporaryDirectory`. Lines preceding changed hunks are padded with empty newlines (`"\n" * (hunk.new_start - 1)`) so that linter line coordinates strictly match unified diff intervals.
 - **Exit Code Semantics:** Exit codes `0` and `1` (with valid JSON) are treated as successful linting runs; exit code > 1 or process exceptions are treated as tool failures with graceful fallback.
 - **Finding Corroboration:** `FindingCorrelator` links static alerts to LLM `FindingDraft` items by file path, line coordinate interval/proximity (+/- 2 lines), and category relevance. Corroborated findings receive `corroborated_by_tool = "ruff"` or `"bandit"`, confidence rating boosted to `1.0`, and severity promotion when tool severity is higher.
+
+---
+
+## 9. GitHub PR Integration & Strict Zero-Posting Barrier
+
+### 9.1 Async GitHub REST API Client (`GitHubClient`)
+
+`GitHubClient` handles asynchronous, read-only diff ingestion and review publishing via `httpx.AsyncClient`:
+
+- **Read-Only Ingestion:** Fetches pull request metadata (`get_pull_request`) and unified diffs (`get_pull_request_diff` with `Accept: application/vnd.github.v3.diff`).
+- **Authentication & Header Isolation:** Propagates optional `Authorization: Bearer <REVIEWER_GITHUB_TOKEN>`. Request/response logging masks tokens (`Bearer ***[REDACTED]***`) in accordance with DoD #5 privacy mandates.
+- **Typed Error Mapping:** Maps HTTP 401 to `GitHubAuthError`, HTTP 404 to `GitHubNotFoundError`, and HTTP 403 (with `X-RateLimit-Remaining: 0`) / 429 to `GitHubRateLimitError` (status code 429).
+- **Zero-Network Testing:** Accepts `transport: httpx.AsyncBaseTransport | None` to guarantee 100% deterministic offline unit testing via `MockTransport`.
+
+### 9.2 Approved Review Comment Publisher (`GitHubReviewPoster`)
+
+`GitHubReviewPoster` formats and publishes structured review findings to GitHub PRs:
+
+- **Executive Summaries:** Renders risk levels, category breakdown tables, and key recommendations into Markdown.
+- **Line-Level Comments:** Formats findings referencing changed hunks into diff comments targeting line coordinates with `suggestion` blocks.
+- **Context Filtering:** Findings referencing unchanged context or file-level scopes (`line_start <= 0`) are safely embedded in the executive summary body to prevent GitHub diff validation rejection.
+
+### 9.3 Strict Zero-Posting Barrier (Definition of Done #3)
+
+External mutations to GitHub are strictly prohibited until approved by a human:
+
+1. **Rejection Safeguard:** When resumed with `ReviewAdvanceCommand(action="reject")`, all external actions are skipped (`status="skipped"`). No network requests are made.
+2. **Selective Action Filtering:** Comments are published **only** when explicitly approved with `"post_github"` included in `approved_actions`. If only `["export_markdown"]` is approved, GitHub posting is suppressed.
+3. **Safe Simulation Mode:** If `REVIEWER_GITHUB_TOKEN` is unset or simulation is requested, `post_or_export` records `status="simulated"` without making external API calls.
+4. **Error Containment:** If GitHub returns an error during review posting (e.g. 422 or 429), `post_or_export` captures the `AppError` and records `status="failed"` in `external_action_results`, allowing the graph to finish cleanly without crashing.

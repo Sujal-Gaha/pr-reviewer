@@ -88,6 +88,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/github/reviews": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Create Github Review
+     * @description Ingest a GitHub pull request read-only, create review session, and launch background analysis.
+     */
+    post: operations["create_github_review_api_github_reviews_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/reviews/{id}/stream": {
     parameters: {
       query?: never;
@@ -232,6 +252,37 @@ export interface components {
      */
     FindingCategory: "correctness" | "security" | "maintainability";
     /**
+     * GitHubReviewCreate
+     * @description Payload to initiate a review from a GitHub Pull Request.
+     */
+    GitHubReviewCreate: {
+      /**
+       * Owner
+       * @description Repository owner or organization
+       */
+      owner?: string | null;
+      /**
+       * Repo
+       * @description Repository name
+       */
+      repo?: string | null;
+      /**
+       * Pull Number
+       * @description Pull request number
+       */
+      pull_number?: number | null;
+      /**
+       * Pr Url
+       * @description Full GitHub PR URL (e.g. 'https://github.com/owner/repo/pull/123') or short reference ('owner/repo#123')
+       */
+      pr_url?: string | null;
+      /**
+       * Guidelines
+       * @description Optional list of guideline rule texts to enforce during review
+       */
+      guidelines?: string[];
+    };
+    /**
      * GuidelineCreate
      * @description Payload to ingest a new guideline document.
      */
@@ -342,6 +393,8 @@ export interface components {
       source_type: "local_diff" | "git_range" | "github_pr";
       /** Raw Diff */
       raw_diff: string;
+      /** Repo Path Or Url */
+      repo_path_or_url?: string | null;
       /** Guidelines */
       guidelines?: string[];
     };
@@ -582,6 +635,39 @@ export interface operations {
     responses: {
       /** @description Successful Response */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReviewView"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  create_github_review_api_github_reviews_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["GitHubReviewCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
         headers: {
           [name: string]: unknown;
         };
