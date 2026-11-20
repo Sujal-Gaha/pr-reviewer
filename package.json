@@ -33,6 +33,9 @@
     "api-types": "pnpm --filter @pr-reviewer/api openapi:dump && pnpm --filter @pr-reviewer/api-types generate",
     "db:reset": "pnpm --filter @pr-reviewer/api db:reset",
     "demo": "pnpm --filter @pr-reviewer/api demo",
-    "demo:fake": "pnpm --filter @pr-reviewer/api demo:fake"
+    "demo:fake": "pnpm --filter @pr-reviewer/api demo:fake",
+    "demo:real": "pnpm --filter @pr-reviewer/api demo:real",
+    "eval": "pnpm --filter @pr-reviewer/api eval",
+    "verify:clean": "bash scripts/verify-clean.sh"
   }
 }

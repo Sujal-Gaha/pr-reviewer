@@ -1,0 +1,22 @@
+diff --git a/src/io/file_reader.py b/src/io/file_reader.py
+new file mode 100644
+index 0000000..d4e5f67
+--- /dev/null
++++ b/src/io/file_reader.py
+@@ -0,0 +1,20 @@
++"""File ingestion and configuration parsing utilities."""
++
++import json
++from typing import Any
++
++
++def parse_config_file(filepath: str) -> dict[str, Any]:
++    """Load and parse JSON configuration without guaranteed handle cleanup."""
++    # Resource leak: open() without context manager or try/finally
++    handle = open(filepath, "r", encoding="utf-8")
++    content = handle.read()
++    # If json.loads fails, file handle remains unclosed until garbage collection
++    data = json.loads(content)
++    handle.close()
++    return data if isinstance(data, dict) else {}
++

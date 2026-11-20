@@ -14,6 +14,8 @@
     "openapi:dump": "uv run python -m pr_reviewer.openapi > ../../packages/api-types/openapi.json",
     "db:reset": "uv run python scripts/reset_db.py",
     "demo": "uv run python -m pr_reviewer.demo",
-    "demo:fake": "uv run python -m pr_reviewer.demo --fake"
+    "demo:fake": "uv run python -m pr_reviewer.demo --fake",
+    "demo:real": "uv run python -m pr_reviewer.demo --require-ollama",
+    "eval": "uv run python scripts/evaluate.py"
   }
 }

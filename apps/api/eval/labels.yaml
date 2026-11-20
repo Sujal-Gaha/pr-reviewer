@@ -1,0 +1,54 @@
+# Ground-truth expected review findings for synthetic diff evaluation.
+# Schema per finding:
+#   file: str
+#   line_start: int
+#   line_end: int
+#   category: correctness, security, or maintainability
+#   min_severity: critical, high, medium, low, or info
+
+sample_security.diff:
+  - file: "src/api/vulnerable_endpoint.py"
+    line_start: 8
+    line_end: 9
+    category: "security"
+    min_severity: "critical"
+  - file: "src/api/vulnerable_endpoint.py"
+    line_start: 14
+    line_end: 15
+    category: "security"
+    min_severity: "high"
+  - file: "src/api/vulnerable_endpoint.py"
+    line_start: 22
+    line_end: 23
+    category: "security"
+    min_severity: "high"
+  - file: "src/api/vulnerable_endpoint.py"
+    line_start: 30
+    line_end: 31
+    category: "security"
+    min_severity: "medium"
+
+sample_off_by_one.diff:
+  - file: "src/algorithms/indexer.py"
+    line_start: 16
+    line_end: 18
+    category: "correctness"
+    min_severity: "high"
+
+sample_resource_leak.diff:
+  - file: "src/io/file_reader.py"
+    line_start: 10
+    line_end: 14
+    category: "correctness"
+    min_severity: "medium"
+
+sample_maintainability.diff:
+  - file: "src/services/order_calculator.py"
+    line_start: 6
+    line_end: 26
+    category: "maintainability"
+    min_severity: "low"
+
+# Negative controls: expected findings must be empty
+sample_feature.diff: []
+sample_binary.diff: []

@@ -34,6 +34,8 @@ class LocationValidator:
     def __init__(self, clamp_to_intervals: bool = True, reclassify_context: bool = True) -> None:
         self.clamp_to_intervals = clamp_to_intervals
         self.reclassify_context = reclassify_context
+        self.last_pruned_count: int = 0
+        self.last_clamped_count: int = 0
 
     def validate_findings(
         self,
@@ -41,6 +43,9 @@ class LocationValidator:
         file_diffs: Sequence[FileDiff],
     ) -> list[FindingDraft]:
         """Validate, clamp, reclassify, or prune a collection of finding drafts."""
+        self.last_pruned_count = 0
+        self.last_clamped_count = 0
+
         if not findings or not file_diffs:
             return []
 
@@ -64,6 +69,7 @@ class LocationValidator:
         for draft in findings:
             target_diff = self._match_file_diff(draft.file_path, file_map, basename_map)
             if target_diff is None:
+                self.last_pruned_count += 1
                 logger.warning(
                     "Pruning finding citing nonexistent file in diff: %s (title=%r)",
                     draft.file_path,
@@ -105,6 +111,7 @@ class LocationValidator:
                     clamped_start = min(overlapping_modified)
                     clamped_end = max(overlapping_modified)
                     if clamped_start != draft.line_start or clamped_end != draft.line_end:
+                        self.last_clamped_count += 1
                         logger.info(
                             "Clamping finding lines from %d-%d to %d-%d for %s",
                             draft.line_start,
@@ -153,6 +160,7 @@ class LocationValidator:
                 continue
 
             # Case 4: Hallucinated line citation outside diff hunks
+            self.last_pruned_count += 1
             logger.warning(
                 "Pruning hallucinated finding citing out-of-hunk line(s) %d-%d in %s: %s",
                 draft.line_start,
@@ -162,6 +170,15 @@ class LocationValidator:
             )
 
         return validated
+
+    def validate_findings_with_stats(
+        self,
+        findings: Sequence[FindingDraft],
+        file_diffs: Sequence[FileDiff],
+    ) -> tuple[list[FindingDraft], int, int]:
+        """Validate findings and return (validated_findings, pruned_count, clamped_count)."""
+        validated = self.validate_findings(findings, file_diffs)
+        return validated, self.last_pruned_count, self.last_clamped_count
 
     def _match_file_diff(
         self,

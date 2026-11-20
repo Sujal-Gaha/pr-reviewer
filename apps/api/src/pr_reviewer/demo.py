@@ -32,6 +32,7 @@ from pr_reviewer.cli.formatter import (
     render_findings_table,
     render_summary_panel,
 )
+from pr_reviewer.diff.redactor import redact_secrets
 from pr_reviewer.engine.graph import compile_reviewer_graph
 from pr_reviewer.engine.state import ReviewerState
 from pr_reviewer.llm.fake import FakeReviewerModel
@@ -43,36 +44,71 @@ console = Console()
 
 # Resolve paths relative to apps/api package directory
 API_DIR = Path(__file__).resolve().parent.parent.parent
-SAMPLE_DIFF_PATH = API_DIR / "sample_data" / "sample_feature.diff"
+SAMPLE_DIFF_PATH = API_DIR / "sample_data" / "sample_security.diff"
 DEMO_CHECKPOINT_PATH = API_DIR / "data" / "demo_checkpoints.db"
 DEMO_REPORT_PATH = API_DIR / "data" / "demo_review_report.md"
 DEMO_THREAD_ID = "demo-restart-resilient-thread"
 
 
-def _resolve_model(use_fake: bool) -> ReviewerModel:
+def _resolve_model(use_fake: bool, require_ollama: bool = False) -> ReviewerModel:
     if use_fake:
         return FakeReviewerModel()
 
-    # Test if Ollama is accessible
+    from pr_reviewer.config import get_settings
+
+    settings = get_settings()
+    ollama_ok = False
+    model_found = False
+
     try:
         import httpx
 
-        from pr_reviewer.config import get_settings
-
-        settings = get_settings()
         resp = httpx.get(f"{settings.ollama_base_url}/api/tags", timeout=3.0)
         if resp.status_code == 200:
-            return OllamaReviewerModel()
+            ollama_ok = True
+            data = resp.json()
+            models = [m.get("name", "") for m in data.get("models", [])]
+            target = settings.ollama_model
+            model_found = any(
+                m == target or m.startswith(f"{target}:") or target.startswith(f"{m}:") for m in models
+            )
     except Exception:
         pass
 
+    if require_ollama:
+        if not ollama_ok:
+            console.print(
+                f"[bold red]Error: Ollama service is not reachable at {settings.ollama_base_url}.[/bold red]\n"
+                "[dim]Start Ollama or run without --require-ollama to permit fallback.[/dim]"
+            )
+            sys.exit(1)
+        if not model_found:
+            console.print(
+                f"[bold red]Error: Required model '{settings.ollama_model}' not found in Ollama.[/bold red]\n"
+                f"[dim]Run 'ollama pull {settings.ollama_model}' to install it.[/dim]"
+            )
+            sys.exit(1)
+        return OllamaReviewerModel()
+
+    if ollama_ok and model_found:
+        return OllamaReviewerModel()
+
     console.print(
-        "[dim yellow]Notice: Ollama not reachable; defaulting to deterministic FakeReviewerModel.[/dim yellow]"
+        Panel(
+            "[bold yellow]FALLBACK: Ollama unreachable, using FakeReviewerModel[/bold yellow]",
+            box=box.ROUNDED,
+            border_style="yellow",
+        )
     )
     return FakeReviewerModel()
 
 
-async def run_demo(use_fake: bool = False, interactive: bool = False) -> None:
+async def run_demo(
+    use_fake: bool = False,
+    interactive: bool = False,
+    require_ollama: bool = False,
+    diff_path: Path | None = None,
+) -> None:
     """Execute the 5-step scripted restart-resilient review workflow."""
     # Ensure data directory exists
     DEMO_CHECKPOINT_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -87,8 +123,10 @@ async def run_demo(use_fake: bool = False, interactive: bool = False) -> None:
         )
     )
 
-    model = _resolve_model(use_fake)
+    model = _resolve_model(use_fake=use_fake, require_ollama=require_ollama)
     console.print(f"[bold cyan]Model backend:[/bold cyan] {type(model).__name__}\n")
+
+    target_diff_path = diff_path or SAMPLE_DIFF_PATH
 
     # -------------------------------------------------------------------------
     # STEP 1: Ingest diff and initialize review graph with AsyncSqliteSaver
@@ -96,18 +134,20 @@ async def run_demo(use_fake: bool = False, interactive: bool = False) -> None:
     console.print(
         Panel(
             "[bold green]Step 1: Diff Ingestion & Workflow Initialization[/bold green]\n"
-            f"Reading sample PR diff: [bold]{SAMPLE_DIFF_PATH.name}[/bold]\n"
+            f"Reading sample PR diff: [bold]{target_diff_path.name}[/bold]\n"
             f"Checkpoint storage: [dim]{DEMO_CHECKPOINT_PATH}[/dim]\n"
             f"Thread session: [bold]{DEMO_THREAD_ID}[/bold]",
             border_style="green",
         )
     )
 
-    if not SAMPLE_DIFF_PATH.exists():
-        console.print(f"[bold red]Error: Sample diff not found at {SAMPLE_DIFF_PATH}[/bold red]")
+    if not target_diff_path.exists():
+        console.print(f"[bold red]Error: Sample diff not found at {target_diff_path}[/bold red]")
         sys.exit(1)
 
-    diff_text = SAMPLE_DIFF_PATH.read_text(encoding="utf-8")
+    diff_text = target_diff_path.read_text(encoding="utf-8")
+    # Redact secrets before constructing input state to ensure checkpoints never hold raw credentials
+    redacted_diff, _ = redact_secrets(diff_text)
     config: RunnableConfig = {"configurable": {"thread_id": DEMO_THREAD_ID}}
 
     # -------------------------------------------------------------------------
@@ -127,7 +167,7 @@ async def run_demo(use_fake: bool = False, interactive: bool = False) -> None:
         graph = compile_reviewer_graph(checkpointer=checkpointer, model=model)
 
         initial_state: ReviewerState = {
-            "raw_diff": diff_text,
+            "raw_diff": redacted_diff,
             "review_id": DEMO_THREAD_ID,
             "source_type": "local_diff",
         }
@@ -281,9 +321,27 @@ def main() -> None:
         action="store_true",
         help="Prompt interactively at the human approval gate",
     )
+    parser.add_argument(
+        "--require-ollama",
+        action="store_true",
+        help="Require reachable Ollama with configured model, exiting non-zero if unavailable",
+    )
+    parser.add_argument(
+        "--diff",
+        type=Path,
+        default=None,
+        help="Optional custom diff path to review",
+    )
     args = parser.parse_args()
 
-    asyncio.run(run_demo(use_fake=args.fake, interactive=args.interactive))
+    asyncio.run(
+        run_demo(
+            use_fake=args.fake,
+            interactive=args.interactive,
+            require_ollama=args.require_ollama,
+            diff_path=args.diff,
+        )
+    )
 
 
 if __name__ == "__main__":

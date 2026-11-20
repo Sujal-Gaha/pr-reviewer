@@ -1,0 +1,34 @@
+diff --git a/src/services/order_calculator.py b/src/services/order_calculator.py
+new file mode 100644
+index 0000000..e7f8a90
+--- /dev/null
++++ b/src/services/order_calculator.py
+@@ -0,0 +1,32 @@
++"""Order discount and pricing calculation module."""
++
++from typing import Any
++
++
++def compute_total(d: dict[str, Any]) -> float:
++    """Calculate total price with excessive nesting and duplicated discount calculations."""
++    t = 0.0
++    # Poor single-letter variable names and deeply nested branching
++    if d:
++        if "items" in d:
++            for x in d["items"]:
++                if "price" in x:
++                    p = float(x["price"])
++                    if "discount" in x:
++                        # Duplicated calculation logic block
++                        if x["discount"] > 0.5:
++                            disc = p * float(x["discount"])
++                            t += p - disc
++                        else:
++                            disc = p * float(x["discount"])
++                            t += p - disc
++                    else:
++                        t += p
++        if "shipping" in d:
++            t += float(d["shipping"])
++    return t
++

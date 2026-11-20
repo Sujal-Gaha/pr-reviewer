@@ -1,6 +1,6 @@
 # AI Pull Request Reviewer — Architecture Specification
 
-This document details the architectural design, workflow DAG, data models, privacy controls, and human-in-the-loop gating mechanisms of the **AI Pull Request Reviewer**.
+This document details the architectural design, workflow DAG, data models, privacy controls, human-in-the-loop gating mechanisms, SSE streaming protocol, and browser security threat model of the **AI Pull Request Reviewer**.
 
 ---
 
@@ -14,7 +14,7 @@ flowchart TD
   end
 
   subgraph Service Layer ["FastAPI Application (apps/api)"]
-    API["FastAPI Routers<br/>(reviews, health, github, guidelines)"]
+    API["FastAPI Routers<br/>(reviews, health, github, guidelines, stream)"]
     Service["ReviewerService<br/>(per-review asyncio.Lock)"]
   end
 
@@ -24,7 +24,7 @@ flowchart TD
   end
 
   subgraph Specialist Analysis ["Parallel Specialist Branching"]
-    CorrectnessNode["Correctness Specialist<br/>(Logic, edge cases, nulls)"]
+    CorrectnessNode["Correctness Specialist<br/>(Logic, edge cases, nulls, boundaries)"]
     SecurityNode["Security Specialist<br/>(Vulnerabilities, [REDACTED_SECRET])"]
     MaintainabilityNode["Maintainability Specialist<br/>(Complexity, typing, style)"]
   end
@@ -92,24 +92,24 @@ flowchart TD
   finish --> END((end))
 ```
 
-### 2.2 Node Transition Table
+### 2.2 Node Transition & Responsibilities Table
 
-| Step | Node Name                 | Execution Type     | Description                                                                               |
-| :--- | :------------------------ | :----------------- | :---------------------------------------------------------------------------------------- |
-| 1    | `ingest_diff`             | Sequential         | Parses raw diff input into serialized `FileDiff` structures.                              |
-| 2    | `parse_and_redact`        | Conditional Router | Checks for empty or binary diffs; routes to `empty_diff_report` or `retrieve_guidelines`. |
-| 2a   | `empty_diff_report`       | Fast-Path Terminal | Generates clean 100/100 summary for binary/empty diffs and routes to `finish`.            |
-| 3    | `retrieve_guidelines`     | Fan-Out Origin     | Loads team standards from ChromaDB and branches to specialists.                           |
-| 4    | `review_correctness`      | Parallel Branch    | Evaluates edge cases, null safety, and logic errors.                                      |
-| 5    | `review_security`         | Parallel Branch    | Identifies OWASP vulnerabilities and hardcoded `[REDACTED_SECRET]` tokens.                |
-| 6    | `review_maintainability`  | Parallel Branch    | Analyzes naming, cyclomatic complexity, docstrings, and typing.                           |
-| 7    | `validate_locations`      | Fan-In Barrier     | Re-synchronizes parallel branches and runs `LocationValidator`.                           |
-| 8    | `deduplicate_and_rank`    | Sequential         | Fuzzy proximity deduplication and strict severity sorting.                                |
-| 9    | `static_analysis_compare` | Sequential         | Cross-corroborates linter alerts (Ruff/Bandit).                                           |
-| 10   | `synthesize_report`       | Sequential         | Generates executive narrative, score, and recommendations.                                |
-| 11   | `human_approval_gate`     | Interrupt Barrier  | Calls `interrupt()`, commits state to SQLite, and halts until approved.                   |
-| 12   | `post_or_export`          | Gated Action       | Executes approved side-effects (`export_markdown`, `post_github`).                        |
-| 13   | `finish`                  | Terminal           | Records durable domain records in `reviewer.db`.                                          |
+| Step | Node Name | Execution Type | Description & Responsibilities |
+| :--- | :--- | :--- | :--- |
+| 1 | `ingest_diff` | Sequential | Ingests unified diff from string, file, or GitHub REST API. Applies `redact_secrets` defense-in-depth across added, removed, and context lines before parsing hunks into `FileDiff` structures. |
+| 2 | `parse_and_redact` | Conditional Router | Validates parsed hunks and checks for empty or binary diffs; routes to `empty_diff_report` or `retrieve_guidelines`. |
+| 2a | `empty_diff_report` | Fast-Path Terminal | Generates clean 100/100 summary for binary/empty diffs and routes to `finish`. |
+| 3 | `retrieve_guidelines` | Fan-Out Origin | Inspects modified file paths and extensions, queries ChromaDB for relevant coding guidelines, and branches concurrently to specialists. |
+| 4 | `review_correctness` | Parallel Branch | Evaluates edge cases, null safety, index boundary errors, and logic defects in isolated prompt context. |
+| 5 | `review_security` | Parallel Branch | Identifies OWASP vulnerabilities, command/SQL injection, directory traversal, and confirmed `[REDACTED_SECRET]` tokens. |
+| 6 | `review_maintainability` | Parallel Branch | Analyzes naming, cyclomatic complexity, docstrings, typing, and duplicate logic blocks. |
+| 7 | `validate_locations` | Fan-In Barrier | Synchronizes specialist outputs and runs `LocationValidator` verifying coordinates against actual modified hunk intervals (`modified_intervals`). Prunes line hallucinations and records metrics. |
+| 8 | `deduplicate_and_rank` | Sequential | Deduplicates overlapping findings using location and category fingerprints; strictly sorts findings by severity rank (`critical` > `high` > `medium` > `low` > `info`). |
+| 9 | `static_analysis_compare` | Sequential | Discovers local static analyzers (`ruff`, `bandit`) via `shutil.which()`. Stages files in temporary directories to correlate static alerts with LLM findings and boost confidence scores. |
+| 10 | `synthesize_report` | Sequential | Synthesizes an executive narrative, health score, category breakdown, and key recommendations into Markdown. |
+| 11 | `human_approval_gate` | Interrupt Barrier | Calls `interrupt()`, commits complete review state to SQLite checkpoint storage, and halts execution until approved by human operator. |
+| 12 | `post_or_export` | Gated Action | Resumes past gate to execute approved actions: exports formatted markdown to disk or publishes comments to GitHub PR. Excludes findings dismissed by user in UI, re-redacts all outgoing text, and validates target PR. |
+| 13 | `finish` | Terminal | Records final state, approval status, and durable records into `data/reviewer.db`. |
 
 ### 2.3 Graph Termination Proof
 
@@ -121,179 +121,116 @@ flowchart TD
 
 ---
 
-## 3. Programmatic Location Validation (`LocationValidator`)
+## 3. Server-Sent Events (SSE) Protocol & Sequence Diagram
 
-To eliminate hallucinated line numbers in LLM review findings, the parser and validation engine work algorithmically:
+The review service streams real-time execution progress over Server-Sent Events (`GET /api/reviews/{id}/stream`):
 
-1. **Interval Tracking in Parser:**
-   During unified diff parsing in `UnifiedDiffParser`, each added or modified line is recorded into a set of line intervals:
-   ```python
-   # FileDiff.modified_intervals: set[tuple[int, int]]
-   # e.g., {(14, 25), (42, 45)}
-   ```
-2. **Line Citation Verification:**
-   Before findings are persisted or displayed, `LocationValidator.validate_findings()` verifies that `[line_start, line_end]` intersects with `modified_intervals`.
-3. **Clamping & Reclassification:**
-   - Findings partially overlapping changed lines are clamped to the exact modified interval.
-   - Findings referencing unchanged context lines are reclassified to file-level notes (`line_start=0, line_end=0`) or filtered out.
+### 3.1 SSE Execution Sequence
 
----
+```mermaid
+sequenceDiagram
+  autonumber
+  actor User as User / Browser
+  participant API as FastAPI Router
+  participant Svc as ReviewerService
+  participant Graph as LangGraph Engine
+  participant Checkpoint as AsyncSqliteSaver
 
-## 4. Privacy, Security & Secret Redaction
+  User->>API: POST /api/reviews (diff payload)
+  API->>Svc: create_review() & start background task
+  API-->>User: 201 Created (ReviewView)
 
-### 4.1 Zero-Leakage Credential Scrubbing
+  User->>API: GET /api/reviews/{id}/stream (SSE)
+  API->>Svc: subscribe_stream()
+  Svc-->>API: SSE Stream Established
 
-Before any diff content is passed to LLMs or stored:
+  Svc->>Graph: astream(stream_mode=["updates", "tasks"])
+  Graph-->>Svc: node_start (ingest_diff)
+  Svc-->>User: event: node_start
 
-1. `redactor.py` executes high-entropy regex scans covering:
-   - AWS access keys (`AKIA...`) and secret keys
-   - GitHub/GitLab personal access tokens (`ghp_...`, `glpat_...`)
-   - RSA/OpenSSH private key blocks
-   - Bearer tokens, JWT headers, and database connection strings
-2. Matched tokens are replaced with `[REDACTED_SECRET]` while preserving code structure and line intervals.
+  Graph-->>Svc: node_start (specialists parallel)
+  Svc-->>User: event: node_start (review_correctness)
+  Svc-->>User: event: node_start (review_security)
+  Svc-->>User: event: node_start (review_maintainability)
 
-### 4.2 Security Specialist Calibration
+  Graph-->>Svc: finding_discovered
+  Svc-->>User: event: finding_discovered (Finding)
 
-The security prompt (`SECURITY_PROMPT` in `llm/prompts.py`) is explicitly calibrated:
+  Graph-->>Svc: human_approval_gate interrupt
+  Graph->>Checkpoint: persist checkpoint state
+  Svc-->>User: event: awaiting_approval (ReviewSummary)
 
-> _"Any code line containing `[REDACTED_SECRET]` indicates a confirmed hardcoded credential scrubbed prior to transmission. You MUST generate a finding with category 'security', severity 'critical', titled 'Hardcoded Secret Detected', and recommend extracting credentials into environment variables or secrets managers."_
+  Note over User,Graph: Review pauses safely. Human inspects findings in Web UI.
 
-### 4.3 Structured Metric Privacy
-
-Metrics emitted to `pr_reviewer.metrics` contain only aggregate counters (latency, file count, additions, deletions, finding counts). **No repository source code, diff hunks, prompt text, or credentials are ever logged.**
-
----
-
-## 5. Persistence Architecture: Dual SQLite Model
-
-Following `study-tutor`'s architecture, operational checkpointing and relational queries are isolated:
-
-```
-apps/api/data/
-├── checkpoints.db   # LangGraph AsyncSqliteSaver state snapshots
-└── reviewer.db      # Relational domain tables (reviews, review_files, findings)
+  User->>API: POST /api/reviews/{id}/advance (approve)
+  API->>Svc: advance_review(ReviewAdvanceCommand)
+  Svc->>Graph: ainvoke(Command(resume=cmd))
+  Graph-->>Svc: post_or_export -> finish
+  Graph-->>Svc: completed
+  Svc-->>User: event: completed (summary, findings_count)
 ```
 
-1. **Checkpoint Storage (`checkpoints.db`):**
-   - Managed by `AsyncSqliteSaver`.
-   - Stores serialized snapshots of `ReviewerState` at each graph step.
-   - Enables crash recovery and human gate resumption via session `thread_id`.
-2. **Relational Database (`reviewer.db`):**
-   - Managed via `aiosqlite`.
-   - Strictly enforces referential integrity on every connection: `PRAGMA foreign_keys = ON;`.
-   - Indexes: `idx_reviews_repo_id`, `idx_review_files_review_id`, `idx_findings_review_id`, `idx_findings_file_id`.
+### 3.2 SSE Event Catalog
+
+| Event Type | Event Model | Description |
+| :--- | :--- | :--- |
+| `node_start` | `NodeStartEvent` | Emitted when a workflow node begins execution (e.g. `ingest_diff`, `review_security`, `validate_locations`). |
+| `finding_discovered` | `FindingDiscoveredEvent` | Emitted when a finding draft is validated against modified intervals and persisted. |
+| `awaiting_approval` | `AwaitingApprovalEvent` | Emitted when execution reaches `human_approval_gate` with executive summary and proposed actions. |
+| `completed` | `CompletedEvent` | Emitted when all approved post-approval export tasks finish and durable records are saved. |
+| `error` | `ErrorEvent` | Emitted if an unhandled failure occurs during background graph execution. |
 
 ---
 
-## 6. Human Gate Gating & CLI Interaction
+## 4. Web UI Route Catalog
 
-1. **Non-Interactive Review (Default):**
-   - Runs graph until `human_approval_gate`.
-   - Halts execution, writes checkpoint to SQLite, and prints Thread ID:
-     ```bash
-     Review execution paused at Human Approval Gate.
-     To resume and approve external actions, run:
-       pr-reviewer resume 93997e83 --action approve
-     ```
-2. **Resumption Command:**
-   - Invokes `pr-reviewer resume <thread_id> --action approve`.
-   - Reconstructs graph from checkpoint, delivers `ReviewAdvanceCommand`, and executes approved side effects.
-3. **Interactive Mode (`--interactive`):**
-   - Renders findings table and summary panel.
-   - Prompts for action: `[a]pprove`, `[r]eject`, `[m]odify`.
-   - Resumes execution immediately with user's decision.
+The web frontend (`apps/web`) defines routes synchronized with the backend REST endpoints:
+
+| Route Path | Page Component | Functional Purpose |
+| :--- | :--- | :--- |
+| `/` | `ReviewDashboardPage` | Overview dashboard displaying review history, risk badges, status filters, and New Review submission form. |
+| `/reviews/:id` | `ReviewView` | Interactive review workspace: real-time SSE progress, collapsible hunk diff viewer with inline finding anchors, severity filter toggles, and human approval barrier modal. |
+| `/guidelines` | `GuidelinesPage` | Repository coding standards manager: list, upload, view, and delete Markdown coding rules indexed in ChromaDB. |
+| `*` | `NotFoundPage` | 404 error page for undefined routes. |
 
 ---
 
-## 7. REST API & Server-Sent Events (SSE) Streaming
+## 5. Security Architecture & Browser Boundary Threat Model
 
-The FastAPI backend exposes endpoints for review session lifecycle management, concurrency control, and streaming execution updates:
+The API is designed as a local-first single-user tool with strict origin boundaries:
 
-### 7.1 Endpoint Catalog
-
-| Method | Path                  | Summary               | Description                                                                                                         |
-| :----- | :-------------------- | :-------------------- | :------------------------------------------------------------------------------------------------------------------ |
-| `GET`  | `/api/health`         | Health & Readiness    | Returns operational status, Ollama reachability, model, and database connection state                               |
-| `POST` | `/api/reviews`        | Create Review Session | Ingests raw unified diff payload (`ReviewCreate`), creates relational records, and starts background analysis       |
-| `POST` | `/api/github/reviews` | GitHub PR Review      | Ingests GitHub PR metadata & diff read-only (`GitHubReviewCreate`), creates relational records, and starts analysis |
-| `GET`  | `/api/reviews`        | List Reviews          | Returns recent review session summaries                                                                             |
-
-| `GET` | `/api/reviews/{id}` | Review Details | Retrieves full `ReviewView` including summary, metrics, and structured findings |
-| `POST` | `/api/reviews/{id}/advance` | Human Gate Decision | Delivers `ReviewAdvanceCommand` to resume graph from `human_approval_gate` |
-| `GET` | `/api/reviews/{id}/stream` | SSE Progress Stream | Emits Server-Sent Events (`text/event-stream`) with node progress and discovered findings |
-| `POST` | `/api/guidelines` | Ingest Guideline | Ingests markdown rule document, stores metadata in SQLite, and indexes embeddings into ChromaDB |
-| `GET` | `/api/guidelines` | List Guidelines | Lists all stored coding standards and rule chunk counts |
-| `DELETE` | `/api/guidelines/{id}` | Delete Guideline | Removes guideline from both SQLite and ChromaDB vector collection |
-
-### 7.2 Per-Review Concurrency Control & HTTP 409 Conflict
-
-To prevent race conditions and conflicting state updates on active review sessions:
-
-1. `ReviewerService` maintains an in-memory dictionary of per-review locks (`_locks: dict[str, asyncio.Lock]`).
-2. When a command or background analysis executes on a `review_id`, the lock is acquired.
-3. If an overlapping operation is attempted while the lock is active, the service immediately raises `ReviewConflictError` returning `HTTP 409 Conflict` with envelope:
-   ```json
-   {
-     "detail": "Review session <id> is currently processing another operation",
-     "code": "review_conflict"
-   }
-   ```
-
-### 7.3 Streaming Event Protocol
-
-The SSE stream emits structured JSON payloads conforming to `ReviewStreamEvent`:
-
-- `node_start`: Emitted when any LangGraph node starts processing (`ingest_diff`, `parse_and_redact`, specialists, `validate_locations`, etc.).
-- `finding_discovered`: Emitted as findings are validated and deduplicated.
-- `awaiting_approval`: Emitted when graph execution reaches `human_approval_gate`.
-- `completed`: Emitted when all post-approval export tasks finish.
-- `error`: Emitted if an unexpected failure occurs during background execution.
+1. **Host Header Validation:**
+   FastAPI verifies incoming `Host` headers against `REVIEWER_ALLOWED_HOSTS` (`localhost`, `127.0.0.1`), defeating DNS rebinding attacks.
+2. **Fetch Metadata & Origin Verification (`Sec-Fetch-Site`):**
+   - Rejects requests with HTTP 403 Forbidden if `Sec-Fetch-Site` is `cross-site` or `same-site`.
+   - Validates `Origin` against `REVIEWER_CORS_ORIGINS`.
+3. **Session Token Isolation:**
+   - On startup, the backend writes a high-entropy secret to `apps/api/data/.session-token` with strict `0600` permissions.
+   - Vite dev (`5173`) and preview (`4173`) proxies read the token file directly per-request and inject `X-Reviewer-Session`. The browser JavaScript runtime never has access to the token.
+4. **Credential Isolation (Zero Browser Leakage):**
+   - `REVIEWER_GITHUB_TOKEN` is held purely server-side.
+   - `apps/web` never sends `Authorization` headers and never accesses `localStorage` or `sessionStorage`.
+5. **No Direct Filesystem Input over HTTP:**
+   - The REST API accepts diff contents via `ReviewCreate.diff_text` or PR parameters via `GitHubReviewCreate`. Direct filesystem paths are restricted to the local CLI.
+6. **Zero-Leakage Credential Redaction:**
+   - Before LLM transmission or checkpointing, `redact_secrets` scrubs credentials into `[REDACTED_SECRET]`.
+   - The security specialist treats masked tokens as confirmed critical vulnerabilities without logging raw secrets.
 
 ---
 
-## 8. Guideline Vector Storage & Static Analysis Corroboration
+## 6. REST API Endpoint Catalog
 
-### 8.1 Vector Guideline Store (`GuidelineStore` & ChromaDB)
-
-Team coding guidelines and style rules are ingested as Markdown files, parsed into discrete rule passages via `GuidelineParser`, and embedded in ChromaDB (`pr_reviewer_guidelines` collection).
-
-- **Offline Determinism:** Uses `FakeEmbeddingFunction` (term frequency hash embeddings) for tests and zero-dependency offline runs.
-- **Production Grounding:** Uses `OllamaEmbeddingFunctionWrapper` with `nomic-embed-text` with configurable timeout (`REVIEWER_EMBEDDING_TIMEOUT_SECONDS`).
-- **Graph Retrieval:** At `retrieve_guidelines`, the engine inspects modified file extensions and names to query relevant guidelines, injecting standards into prompt context for specialist LLMs.
-
-### 8.2 Static Analysis & Cross-Correlation (`StaticAnalysisRunner` & `FindingCorrelator`)
-
-- **Capability Discovery:** Checks presence of `ruff` and `bandit` via `shutil.which()`. Missing tools emit warnings and gracefully return empty alert collections without failing the review pipeline (Gap 4).
-- **Standalone Diff Staging:** When analyzing standalone diffs without a local git repository, files are staged into a `tempfile.TemporaryDirectory`. Lines preceding changed hunks are padded with empty newlines (`"\n" * (hunk.new_start - 1)`) so that linter line coordinates strictly match unified diff intervals.
-- **Exit Code Semantics:** Exit codes `0` and `1` (with valid JSON) are treated as successful linting runs; exit code > 1 or process exceptions are treated as tool failures with graceful fallback.
-- **Finding Corroboration:** `FindingCorrelator` links static alerts to LLM `FindingDraft` items by file path, line coordinate interval/proximity (+/- 2 lines), and category relevance. Corroborated findings receive `corroborated_by_tool = "ruff"` or `"bandit"`, confidence rating boosted to `1.0`, and severity promotion when tool severity is higher.
-
----
-
-## 9. GitHub PR Integration & Strict Zero-Posting Barrier
-
-### 9.1 Async GitHub REST API Client (`GitHubClient`)
-
-`GitHubClient` handles asynchronous, read-only diff ingestion and review publishing via `httpx.AsyncClient`:
-
-- **Read-Only Ingestion:** Fetches pull request metadata (`get_pull_request`) and unified diffs (`get_pull_request_diff` with `Accept: application/vnd.github.v3.diff`).
-- **Authentication & Header Isolation:** Propagates optional `Authorization: Bearer <REVIEWER_GITHUB_TOKEN>`. Request/response logging masks tokens (`Bearer ***[REDACTED]***`) in accordance with DoD #5 privacy mandates.
-- **Typed Error Mapping:** Maps HTTP 401 to `GitHubAuthError`, HTTP 404 to `GitHubNotFoundError`, and HTTP 403 (with `X-RateLimit-Remaining: 0`) / 429 to `GitHubRateLimitError` (status code 429).
-- **Zero-Network Testing:** Accepts `transport: httpx.AsyncBaseTransport | None` to guarantee 100% deterministic offline unit testing via `MockTransport`.
-
-### 9.2 Approved Review Comment Publisher (`GitHubReviewPoster`)
-
-`GitHubReviewPoster` formats and publishes structured review findings to GitHub PRs:
-
-- **Executive Summaries:** Renders risk levels, category breakdown tables, and key recommendations into Markdown.
-- **Line-Level Comments:** Formats findings referencing changed hunks into diff comments targeting line coordinates with `suggestion` blocks.
-- **Context Filtering:** Findings referencing unchanged context or file-level scopes (`line_start <= 0`) are safely embedded in the executive summary body to prevent GitHub diff validation rejection.
-
-### 9.3 Strict Zero-Posting Barrier (Definition of Done #3)
-
-External mutations to GitHub are strictly prohibited until approved by a human:
-
-1. **Rejection Safeguard:** When resumed with `ReviewAdvanceCommand(action="reject")`, all external actions are skipped (`status="skipped"`). No network requests are made.
-2. **Selective Action Filtering:** Comments are published **only** when explicitly approved with `"post_github"` included in `approved_actions`. If only `["export_markdown"]` is approved, GitHub posting is suppressed.
-3. **Safe Simulation Mode:** If `REVIEWER_GITHUB_TOKEN` is unset or simulation is requested, `post_or_export` records `status="simulated"` without making external API calls.
-4. **Error Containment:** If GitHub returns an error during review posting (e.g. 422 or 429), `post_or_export` captures the `AppError` and records `status="failed"` in `external_action_results`, allowing the graph to finish cleanly without crashing.
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `GET` | `/api/health` | Health diagnostic reporting database, vector store, and LLM readiness |
+| `POST` | `/api/reviews` | Create review session from unified diff payload (`ReviewCreate`) |
+| `POST` | `/api/github/reviews` | Fetch GitHub PR diff read-only (`GitHubReviewCreate`) and create review session |
+| `GET` | `/api/reviews` | List recent review sessions ordered by `created_at DESC` |
+| `GET` | `/api/reviews/{id}` | Retrieve full review details (`ReviewView`) including summary and findings |
+| `GET` | `/api/reviews/{id}/files` | Retrieve parsed and redacted hunks for diff viewer (`ReviewFileView`) |
+| `PATCH` | `/api/reviews/{id}/findings/{finding_id}` | Triage finding status (`open`, `accepted`, `dismissed`) |
+| `POST` | `/api/reviews/{id}/advance` | Deliver `ReviewAdvanceCommand` to resume graph past human approval gate |
+| `GET` | `/api/reviews/{id}/stream` | Server-Sent Events stream (`text/event-stream`) of review execution |
+| `POST` | `/api/guidelines` | Upload and vectorize markdown coding guidelines in ChromaDB |
+| `GET` | `/api/guidelines` | List all stored coding guidelines and rule chunk counts |
+| `DELETE` | `/api/guidelines/{id}` | Delete coding guideline from SQLite and ChromaDB vector collection |

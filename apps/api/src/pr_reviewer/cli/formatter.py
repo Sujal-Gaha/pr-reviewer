@@ -12,6 +12,7 @@ from rich.panel import Panel
 from rich.prompt import Prompt
 from rich.syntax import Syntax
 from rich.table import Table
+from rich.text import Text
 
 from pr_reviewer.schemas.findings import Finding, FindingDraft, ReviewSummary, Severity
 from pr_reviewer.schemas.review import ReviewAdvanceCommand
@@ -68,19 +69,24 @@ def render_summary_panel(summary: ReviewSummary | dict[str, Any]) -> Panel:
         f"[bold]Overall Risk:[/bold] [{risk_style}]{overall_risk}[/{risk_style}]"
     )
 
+    elements: list[Any] = [Text.from_markup(header)]
+
     if breakdown:
         breakdown_str = "  |  ".join(f"{k.capitalize()}: {v}" for k, v in breakdown.items())
-        header += f"\n[dim]{breakdown_str}[/dim]"
+        elements.append(Text.from_markup(f"[dim]{breakdown_str}[/dim]"))
 
-    content = f"{header}\n\n[bold]Executive Summary:[/bold]\n{exec_summary}"
+    elements.append(Text(""))
+    elements.append(Text.from_markup("[bold]Executive Summary:[/bold]"))
+    elements.append(Markdown(exec_summary) if exec_summary else Text("None"))
 
     if recommendations:
-        content += "\n\n[bold]Key Recommendations:[/bold]"
+        elements.append(Text(""))
+        elements.append(Text.from_markup("[bold]Key Recommendations:[/bold]"))
         for rec in recommendations:
-            content += f"\n  • {rec}"
+            elements.append(Text.from_markup(f"  • {rec}"))
 
     return Panel(
-        Markdown(content),
+        Group(*elements),
         title="[bold blue]PR Review Summary[/bold blue]",
         border_style="blue",
         box=box.ROUNDED,
