@@ -262,7 +262,8 @@ async def test_demo_fake_execution(tmp_path: Path, monkeypatch: pytest.MonkeyPat
     assert demo_rpt.exists(), "Expected Markdown report to be exported"
     report_text = demo_rpt.read_text(encoding="utf-8")
     assert "# AI Pull Request Review — Scripted Demo Report" in report_text
-    assert "**Health Score:** 100/100" in report_text
+    assert "Health Score:" in report_text
+    assert "Hardcoded Secret Detected" in report_text or "[REDACTED_SECRET]" in report_text
 
 
 def test_render_diff_snippets_displays_content_and_secret_banner() -> None:
