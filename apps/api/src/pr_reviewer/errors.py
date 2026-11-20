@@ -63,5 +63,17 @@ class LLMUnavailableError(AppError):
 
 
 class GitHubRateLimitError(AppError):
-    def __init__(self, detail: str) -> None:
+    def __init__(self, detail: str = "GitHub API rate limit exceeded") -> None:
         super().__init__(detail, code="github_rate_limit", status_code=429)
+
+
+class GitHubAuthError(AppError):
+    def __init__(
+        self, detail: str = "Invalid or missing GitHub authentication token"
+    ) -> None:
+        super().__init__(detail, code="github_unauthorized", status_code=401)
+
+
+class GitHubNotFoundError(AppError):
+    def __init__(self, detail: str = "GitHub PR or repository not found") -> None:
+        super().__init__(detail, code="github_not_found", status_code=404)

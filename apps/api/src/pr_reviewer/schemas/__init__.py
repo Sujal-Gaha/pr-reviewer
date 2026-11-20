@@ -20,6 +20,7 @@ from pr_reviewer.schemas.findings import (
     Severity,
     compute_fingerprint,
 )
+from pr_reviewer.schemas.github import GitHubReviewCreate, parse_github_target
 from pr_reviewer.schemas.review import (
     ApprovalStatus,
     ReviewAdvanceCommand,
@@ -39,6 +40,7 @@ __all__ = [
     "FindingDiscoveredEvent",
     "FindingDraft",
     "FindingStatus",
+    "GitHubReviewCreate",
     "NodeStartEvent",
     "OverallRisk",
     "ReviewAdvanceCommand",
@@ -52,4 +54,5 @@ __all__ = [
     "SourceType",
     "compute_fingerprint",
     "format_sse",
+    "parse_github_target",
 ]
