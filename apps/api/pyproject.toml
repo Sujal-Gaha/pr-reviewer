@@ -39,6 +39,9 @@ pythonpath = ["tests"]
 addopts = "--import-mode=importlib"
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+markers = [
+    "ollama: opt-in live Ollama model tests (skipped unless REVIEWER_RUN_OLLAMA_TESTS=1)",
+]
 
 [tool.ruff]
 line-length = 110

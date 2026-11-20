@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    name: Lint, Typecheck, Test & Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.28.4
+          run_install: false
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Setup Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Workspace Setup
+        run: pnpm setup
+
+      - name: Formatting Check
+        run: pnpm format:check
+
+      - name: Static Linting
+        run: pnpm lint
+
+      - name: Static Type Checking
+        run: pnpm typecheck
+
+      - name: Test Suite (Pytest & Vitest)
+        run: pnpm test
+
+      - name: Offline Scripted Demo Runner
+        run: pnpm demo:fake
+
+      - name: Build Web Application & Packages
+        run: pnpm build
