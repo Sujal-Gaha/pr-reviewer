@@ -17,6 +17,7 @@ from pr_reviewer.schemas.findings import (
     ReviewSummary,
     Severity,
 )
+from pr_reviewer.schemas.guidelines import GuidelineView
 from pr_reviewer.schemas.review import ReviewStatus, ReviewView, SourceType
 
 
@@ -365,3 +366,111 @@ class FindingRepository:
             (status, finding_id),
         )
         await self.conn.commit()
+
+
+class GuidelineRepository:
+    """Relational data access for coding guideline metadata."""
+
+    def __init__(self, conn: aiosqlite.Connection, clock: Clock | None = None) -> None:
+        self.conn = conn
+        self.clock = clock or get_clock()
+
+    async def create_guideline(
+        self,
+        guideline_id: str,
+        title: str,
+        category: str,
+        content: str,
+        chunk_count: int = 1,
+    ) -> GuidelineView:
+        """Insert or replace a guideline row and return GuidelineView."""
+        now = self.clock.now()
+        now_iso = now.isoformat()
+        try:
+            cat_enum = FindingCategory(category.lower())
+        except ValueError:
+            cat_enum = FindingCategory.MAINTAINABILITY
+
+        await self.conn.execute(
+            """
+            INSERT OR REPLACE INTO guidelines (
+                id, title, category, content, chunk_count, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (guideline_id, title, cat_enum.value, content, chunk_count, now_iso),
+        )
+        await self.conn.commit()
+
+        return GuidelineView(
+            id=guideline_id,
+            title=title,
+            category=cat_enum,
+            content=content,
+            chunk_count=chunk_count,
+            created_at=now,
+        )
+
+    async def get_guideline(self, guideline_id: str) -> GuidelineView | None:
+        """Retrieve a single guideline by ID."""
+        async with self.conn.execute(
+            """
+            SELECT id, title, category, content, chunk_count, created_at
+            FROM guidelines
+            WHERE id = ?
+            """,
+            (guideline_id,),
+        ) as cursor:
+            row = await cursor.fetchone()
+
+        if row is None:
+            return None
+
+        try:
+            cat_enum = FindingCategory(row["category"])
+        except ValueError:
+            cat_enum = FindingCategory.MAINTAINABILITY
+
+        return GuidelineView(
+            id=row["id"],
+            title=row["title"],
+            category=cat_enum,
+            content=row["content"],
+            chunk_count=row["chunk_count"],
+            created_at=datetime.fromisoformat(row["created_at"]),
+        )
+
+    async def list_guidelines(self) -> list[GuidelineView]:
+        """List all guidelines ordered by creation date descending."""
+        async with self.conn.execute("""
+            SELECT id, title, category, content, chunk_count, created_at
+            FROM guidelines
+            ORDER BY created_at DESC
+            """) as cursor:
+            rows = await cursor.fetchall()
+
+        results: list[GuidelineView] = []
+        for row in rows:
+            try:
+                cat_enum = FindingCategory(row["category"])
+            except ValueError:
+                cat_enum = FindingCategory.MAINTAINABILITY
+            results.append(
+                GuidelineView(
+                    id=row["id"],
+                    title=row["title"],
+                    category=cat_enum,
+                    content=row["content"],
+                    chunk_count=row["chunk_count"],
+                    created_at=datetime.fromisoformat(row["created_at"]),
+                )
+            )
+        return results
+
+    async def delete_guideline(self, guideline_id: str) -> bool:
+        """Delete guideline row. Returns True if row was deleted, False otherwise."""
+        cursor = await self.conn.execute(
+            "DELETE FROM guidelines WHERE id = ?",
+            (guideline_id,),
+        )
+        await self.conn.commit()
+        return cursor.rowcount > 0

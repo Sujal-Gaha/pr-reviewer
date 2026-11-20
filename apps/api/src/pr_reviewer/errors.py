@@ -6,7 +6,9 @@ from typing import Any
 class AppError(Exception):
     """Base domain error with an HTTP status code and a machine-readable code."""
 
-    def __init__(self, detail: str, code: str = "internal_error", status_code: int = 500) -> None:
+    def __init__(
+        self, detail: str, code: str = "internal_error", status_code: int = 500
+    ) -> None:
         super().__init__(detail)
         self.detail = detail
         self.code = code
@@ -27,8 +29,22 @@ class InvalidDiffError(AppError):
 
 class ReviewNotFoundError(AppError):
     def __init__(self, review_id: str) -> None:
-        detail = review_id if review_id.startswith("Review not found") else f"Review not found: {review_id}"
+        detail = (
+            review_id
+            if review_id.startswith("Review not found")
+            else f"Review not found: {review_id}"
+        )
         super().__init__(detail, code="not_found", status_code=404)
+
+
+class GuidelineNotFoundError(AppError):
+    def __init__(self, guideline_id: str) -> None:
+        detail = (
+            guideline_id
+            if guideline_id.startswith("Guideline not found")
+            else f"Guideline not found: {guideline_id}"
+        )
+        super().__init__(detail, code="guideline_not_found", status_code=404)
 
 
 class ReviewConflictError(AppError):
