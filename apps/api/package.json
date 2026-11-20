@@ -8,6 +8,8 @@
     "dev": "uv run uvicorn pr_reviewer.main:create_app --factory --reload --host 127.0.0.1 --port ${API_PORT:-8000}",
     "test": "uv run pytest",
     "lint": "uv run ruff check . && uv run ruff format --check .",
+    "format": "uv run ruff format .",
+    "format:check": "uv run ruff format --check .",
     "typecheck": "uv run mypy src",
     "openapi:dump": "uv run python -m pr_reviewer.openapi > ../../packages/api-types/openapi.json",
     "db:reset": "uv run python scripts/reset_db.py",
