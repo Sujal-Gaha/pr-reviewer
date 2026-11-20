@@ -60,12 +60,14 @@ flowchart TD
 ## Quickstart
 
 ### Prerequisites
+
 - **Node.js** >= 24
 - **pnpm** >= 10
 - **Python** >= 3.13
 - **uv** package manager
 
 ### 1. Installation & Setup
+
 Clone the repository and run the workspace setup command:
 
 ```bash
@@ -77,6 +79,7 @@ pnpm run setup
 This installs Node dependencies, creates the Python virtual environment via `uv sync`, and initialises `.env`.
 
 ### 2. Run the Scripted Demo
+
 Verify the entire engine, SQLite checkpointing, and process crash resilience without any external dependencies:
 
 ```bash
@@ -84,6 +87,7 @@ pnpm demo:fake
 ```
 
 To run with live Ollama (`qwen2.5-coder:7b`):
+
 ```bash
 pnpm demo
 ```
@@ -95,6 +99,7 @@ pnpm demo
 The project exposes the `pr-reviewer` command line tool installed via `uv`.
 
 ### 1. Health Diagnostics
+
 Inspect connectivity to Ollama, model readiness, and SQLite database storage:
 
 ```bash
@@ -107,6 +112,7 @@ uv run pr-reviewer check-health
 ```
 
 ### 2. Reviewing Pull Request Diffs
+
 Run code reviews on local diff files, Git revision ranges, or piped stdin:
 
 ```bash
@@ -127,19 +133,23 @@ uv run pr-reviewer review sample_data/sample_feature.diff --auto-approve --outpu
 ```
 
 ### 3. Resuming Paused Sessions (Human Gate)
+
 When a review is executed non-interactively without `--auto-approve`, it halts safely at the human approval gate, prints the session `thread_id`, and saves checkpoint state to disk.
 
 Resume and approve the session using:
+
 ```bash
 uv run pr-reviewer resume <thread_id> --action approve --approved-action export_markdown
 ```
 
 Or reject with feedback:
+
 ```bash
 uv run pr-reviewer resume <thread_id> --action reject --feedback "Requires refactoring before merge"
 ```
 
 ### 4. Version Check
+
 ```bash
 uv run pr-reviewer version
 ```
@@ -150,24 +160,24 @@ uv run pr-reviewer version
 
 Out-of-the-box diff datasets are provided in `apps/api/sample_data/`:
 
-| File | Description | Target Behavior |
-| :--- | :--- | :--- |
-| `sample_feature.diff` | Python `AuthService` and TypeScript formatters | Clean code additions, zero false positives |
+| File                   | Description                                          | Target Behavior                                                            |
+| :--------------------- | :--------------------------------------------------- | :------------------------------------------------------------------------- |
+| `sample_feature.diff`  | Python `AuthService` and TypeScript formatters       | Clean code additions, zero false positives                                 |
 | `sample_security.diff` | Hardcoded AWS keys, SQL injection, command injection | Credential redaction to `[REDACTED_SECRET]` and Critical security findings |
-| `sample_binary.diff` | PNG image asset and lockfile modifications | Fast-path routing to `empty_diff_report` |
+| `sample_binary.diff`   | PNG image asset and lockfile modifications           | Fast-path routing to `empty_diff_report`                                   |
 
 ---
 
 ## Workspace Command Reference
 
-| Command | Description |
-| :--- | :--- |
-| `pnpm run setup` | Bootstrap virtualenv, install dependencies, prepare `.env` |
+| Command          | Description                                                     |
+| :--------------- | :-------------------------------------------------------------- |
+| `pnpm run setup` | Bootstrap virtualenv, install dependencies, prepare `.env`      |
 | `pnpm demo:fake` | Run 5-step restart-resilient demo with deterministic fake model |
-| `pnpm demo` | Run scripted demo with local Ollama (`qwen2.5-coder:7b`) |
-| `pnpm test` | Run all backend (`pytest`) and frontend (`vitest`) unit tests |
-| `pnpm lint` | Run code quality linters (`ruff` and `oxlint`) |
-| `pnpm typecheck` | Run static type analyzers (`mypy --strict` and `tsc`) |
+| `pnpm demo`      | Run scripted demo with local Ollama (`qwen2.5-coder:7b`)        |
+| `pnpm test`      | Run all backend (`pytest`) and frontend (`vitest`) unit tests   |
+| `pnpm lint`      | Run code quality linters (`ruff` and `oxlint`)                  |
+| `pnpm typecheck` | Run static type analyzers (`mypy --strict` and `tsc`)           |
 
 ---
 
@@ -175,14 +185,17 @@ Out-of-the-box diff datasets are provided in `apps/api/sample_data/`:
 
 FastAPI application exposes production endpoints for review orchestration, status inspection, and real-time streaming:
 
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `GET` | `/api/health` | Readiness diagnostic reporting SQLite connectivity, Ollama reachability, model, and version |
-| `POST` | `/api/reviews` | Create review session from unified diff payload (`ReviewCreate`) and launch background analysis |
-| `GET` | `/api/reviews` | List recent review sessions ordered by newest first |
-| `GET` | `/api/reviews/{id}` | Retrieve full review details (`ReviewView`) including summary and structured findings |
-| `POST` | `/api/reviews/{id}/advance` | Resume paused review at `human_approval_gate` via `ReviewAdvanceCommand` (approve/reject/modify) |
-| `GET` | `/api/reviews/{id}/stream` | Server-Sent Events (`text/event-stream`) streaming real-time node progress and discovered findings |
+| Method   | Endpoint                    | Description                                                                                        |
+| :------- | :-------------------------- | :------------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/health`               | Readiness diagnostic reporting SQLite connectivity, Ollama reachability, model, and version        |
+| `POST`   | `/api/reviews`              | Create review session from unified diff payload (`ReviewCreate`) and launch background analysis    |
+| `GET`    | `/api/reviews`              | List recent review sessions ordered by newest first                                                |
+| `GET`    | `/api/reviews/{id}`         | Retrieve full review details (`ReviewView`) including summary and structured findings              |
+| `POST`   | `/api/reviews/{id}/advance` | Resume paused review at `human_approval_gate` via `ReviewAdvanceCommand` (approve/reject/modify)   |
+| `GET`    | `/api/reviews/{id}/stream`  | Server-Sent Events (`text/event-stream`) streaming real-time node progress and discovered findings |
+| `POST`   | `/api/guidelines`           | Ingest markdown coding guidelines, chunk rules, and index into ChromaDB and SQLite                 |
+| `GET`    | `/api/guidelines`           | List all stored coding standards and chunk counts                                                  |
+| `DELETE` | `/api/guidelines/{id}`      | Delete coding guideline from SQLite and ChromaDB vector collection                                 |
 
 ---
 
@@ -190,17 +203,17 @@ FastAPI application exposes production endpoints for review orchestration, statu
 
 Settings are configured via environment variables prefixed with `REVIEWER_` or via `.env`:
 
-| Variable | Default | Description |
-| :--- | :--- | :--- |
-| `REVIEWER_OLLAMA_BASE_URL` | `http://localhost:11434` | Ollama service endpoint URL |
-| `REVIEWER_OLLAMA_MODEL` | `qwen2.5-coder:7b` | Code review LLM model tag |
-| `REVIEWER_LLM_TIMEOUT_SECONDS` | `60.0` | Timeout for individual model calls |
-| `REVIEWER_LLM_MAX_RETRIES` | `2` | Number of retry attempts on malformed JSON |
-| `REVIEWER_CHECKPOINT_PATH` | `data/checkpoints.db` | SQLite checkpoint storage database |
-| `REVIEWER_DATABASE_PATH` | `data/reviewer.db` | Relational application database |
-| `REVIEWER_CHROMA_PATH` | `data/chroma` | ChromaDB vector store directory for guidelines |
-| `REVIEWER_EMBEDDING_MODEL` | `nomic-embed-text` | Embedding model tag for coding guidelines |
-| `REVIEWER_EMBEDDING_TIMEOUT_SECONDS` | `120.0` | Timeout for ChromaDB embedding generation |
-| `REVIEWER_MAX_DIFF_SIZE_KB` | `1024` | Maximum allowable diff file size |
-| `REVIEWER_CORS_ORIGINS` | `["http://localhost:5173"]` | Allowed CORS origins for browser web application |
-| `REVIEWER_GITHUB_TOKEN` | `None` | Optional GitHub personal access token for read/write APIs |
+| Variable                             | Default                     | Description                                               |
+| :----------------------------------- | :-------------------------- | :-------------------------------------------------------- |
+| `REVIEWER_OLLAMA_BASE_URL`           | `http://localhost:11434`    | Ollama service endpoint URL                               |
+| `REVIEWER_OLLAMA_MODEL`              | `qwen2.5-coder:7b`          | Code review LLM model tag                                 |
+| `REVIEWER_LLM_TIMEOUT_SECONDS`       | `60.0`                      | Timeout for individual model calls                        |
+| `REVIEWER_LLM_MAX_RETRIES`           | `2`                         | Number of retry attempts on malformed JSON                |
+| `REVIEWER_CHECKPOINT_PATH`           | `data/checkpoints.db`       | SQLite checkpoint storage database                        |
+| `REVIEWER_DATABASE_PATH`             | `data/reviewer.db`          | Relational application database                           |
+| `REVIEWER_CHROMA_PATH`               | `data/chroma`               | ChromaDB vector store directory for guidelines            |
+| `REVIEWER_EMBEDDING_MODEL`           | `nomic-embed-text`          | Embedding model tag for coding guidelines                 |
+| `REVIEWER_EMBEDDING_TIMEOUT_SECONDS` | `120.0`                     | Timeout for ChromaDB embedding generation                 |
+| `REVIEWER_MAX_DIFF_SIZE_KB`          | `1024`                      | Maximum allowable diff file size                          |
+| `REVIEWER_CORS_ORIGINS`              | `["http://localhost:5173"]` | Allowed CORS origins for browser web application          |
+| `REVIEWER_GITHUB_TOKEN`              | `None`                      | Optional GitHub personal access token for read/write APIs |

@@ -2,8 +2,6 @@
 
 from pathlib import Path
 
-from fastapi.routing import APIRoute
-
 from pr_reviewer.api.app import create_app
 from pr_reviewer.config import Settings
 from pr_reviewer.engine.graph import build_reviewer_graph
@@ -59,11 +57,8 @@ def test_api_endpoints_documented() -> None:
     arch_content = ARCHITECTURE_PATH.read_text(encoding="utf-8")
 
     app = create_app()
-    api_routes: set[str] = set()
-
-    for route in app.routes:
-        if isinstance(route, APIRoute) and route.path.startswith("/api"):
-            api_routes.add(route.path)
+    openapi = app.openapi()
+    api_routes: set[str] = {p for p in openapi.get("paths", {}) if p.startswith("/api")}
 
     missing_in_readme = []
     missing_in_arch = []

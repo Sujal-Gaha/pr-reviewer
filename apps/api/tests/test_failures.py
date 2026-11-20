@@ -97,7 +97,9 @@ async def test_failure_invalid_model_output(
     transport = httpx.MockTransport(unparseable_handler)
     max_retries = 2
 
-    async with OllamaReviewerModel(max_retries=max_retries, transport=transport) as ollama_model:
+    async with OllamaReviewerModel(
+        max_retries=max_retries, transport=transport
+    ) as ollama_model:
         with pytest.raises(LLMOutputError) as exc_info:
             await ollama_model.review_specialist(
                 category=FindingCategory.CORRECTNESS,
@@ -143,7 +145,9 @@ async def test_failure_timeout(
 
     transport = httpx.MockTransport(timeout_handler)
 
-    async with OllamaReviewerModel(timeout_seconds=0.1, transport=transport) as ollama_model:
+    async with OllamaReviewerModel(
+        timeout_seconds=0.1, transport=transport
+    ) as ollama_model:
         with pytest.raises(LLMUnavailableError) as exc_info:
             await ollama_model.review_specialist(
                 category=FindingCategory.SECURITY,
@@ -181,7 +185,9 @@ async def test_failure_connection_refused(
     """Test that connection failure to Ollama raises LLMUnavailableError."""
 
     def connection_error_handler(request: httpx.Request) -> httpx.Response:
-        raise httpx.ConnectError("Connection refused by target machine", request=request)
+        raise httpx.ConnectError(
+            "Connection refused by target machine", request=request
+        )
 
     transport = httpx.MockTransport(connection_error_handler)
 
@@ -196,3 +202,58 @@ async def test_failure_connection_refused(
         assert exc_info.value.status_code == 503
         assert exc_info.value.code == "llm_unavailable"
         assert "unavailable" in exc_info.value.detail.lower()
+
+
+# ---------------------------------------------------------------------------
+# Mandated Failure Path 4: Tool Failure (Static Analysis Missing or Crashing)
+# ---------------------------------------------------------------------------
+
+
+def test_failure_tool_failure(
+    dummy_file_diff: FileDiff, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Test that missing or crashing linters gracefully degrade with zero unhandled exceptions."""
+    import logging
+    from unittest.mock import patch
+
+    from pr_reviewer.static_analysis.runner import StaticAnalysisRunner
+
+    # 1. Test missing linters on host
+    runner_missing = StaticAnalysisRunner(
+        ruff_path="/nonexistent/bin/ruff",
+        bandit_path="/nonexistent/bin/bandit",
+    )
+    with caplog.at_level(logging.WARNING):
+        alerts = runner_missing.analyze(file_diffs=[dummy_file_diff])
+
+    assert alerts == []
+    assert any("not found on path" in rec.message.lower() for rec in caplog.records)
+
+    # 2. Test crashing / non-zero error linters (exit code > 1)
+    caplog.clear()
+    runner = StaticAnalysisRunner()
+
+    with patch("subprocess.run") as mock_run:
+        mock_run.return_value.returncode = 2
+        mock_run.return_value.stderr = "Internal crash: segmentation fault"
+        mock_run.return_value.stdout = ""
+
+        with caplog.at_level(logging.WARNING):
+            alerts_crash = runner.run_ruff(target_dir=Path("/tmp"), files=["dummy.py"])
+            bandit_crash = runner.run_bandit(
+                target_dir=Path("/tmp"), files=["dummy.py"]
+            )
+
+        assert alerts_crash == []
+        assert bandit_crash == []
+        assert any(
+            "unexpected error code" in rec.message.lower() for rec in caplog.records
+        )
+
+    # 3. Test unexpected subprocess exception (e.g. PermissionError)
+    caplog.clear()
+    with patch("subprocess.run", side_effect=PermissionError("Permission denied")):
+        with caplog.at_level(logging.WARNING):
+            alerts_exc = runner.run_ruff(target_dir=Path("/tmp"), files=["dummy.py"])
+        assert alerts_exc == []
+        assert any("failed to execute" in rec.message.lower() for rec in caplog.records)

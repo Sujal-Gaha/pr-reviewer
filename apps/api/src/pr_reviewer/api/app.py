@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 
 from pr_reviewer import __version__
 from pr_reviewer.api.deps import get_current_settings
+from pr_reviewer.api.routes.guidelines import router as guidelines_router
 from pr_reviewer.api.routes.health import router as health_router
 from pr_reviewer.api.routes.reviews import router as reviews_router
 from pr_reviewer.api.routes.stream import router as stream_router
@@ -88,5 +89,6 @@ def create_app(
     app.include_router(health_router)
     app.include_router(reviews_router)
     app.include_router(stream_router)
+    app.include_router(guidelines_router)
 
     return app

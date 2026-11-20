@@ -39,7 +39,11 @@ async def api_client(tmp_path: Path) -> AsyncIterator[httpx.AsyncClient]:
     """Provide httpx.AsyncClient connected to test application with isolated SQLite databases."""
     db_path = str(tmp_path / "test_reviewer.db")
     cp_path = str(tmp_path / "test_checkpoints.db")
-    settings = Settings(database_path=db_path, checkpoint_path=cp_path)
+    settings = Settings(
+        database_path=db_path,
+        checkpoint_path=cp_path,
+        chroma_path=str(tmp_path / "test_chroma"),
+    )
     service = ReviewerService(settings=settings, model=FakeReviewerModel())
     app = create_app(service=service, settings=settings)
 
@@ -161,7 +165,11 @@ async def test_per_review_concurrency_lock_409(tmp_path: Path, clean_diff: str) 
     """Overlapping concurrent operations on the same review_id raise HTTP 409 Conflict."""
     db_path = str(tmp_path / "test_reviewer.db")
     cp_path = str(tmp_path / "test_checkpoints.db")
-    settings = Settings(database_path=db_path, checkpoint_path=cp_path)
+    settings = Settings(
+        database_path=db_path,
+        checkpoint_path=cp_path,
+        chroma_path=str(tmp_path / "test_chroma"),
+    )
     service = ReviewerService(settings=settings, model=FakeReviewerModel())
     app = create_app(service=service, settings=settings)
 

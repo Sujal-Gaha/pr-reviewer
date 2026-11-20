@@ -26,6 +26,7 @@ from pr_reviewer.diff.parser import UnifiedDiffParser
 from pr_reviewer.engine.graph import compile_reviewer_graph
 from pr_reviewer.engine.state import ReviewerState
 from pr_reviewer.errors import AppError, ReviewConflictError, ReviewNotFoundError
+from pr_reviewer.guidelines.store import GuidelineStore
 from pr_reviewer.llm.fake import FakeReviewerModel
 from pr_reviewer.llm.ollama import OllamaReviewerModel
 from pr_reviewer.llm.protocol import ReviewerModel
@@ -54,6 +55,7 @@ class ReviewerService:
         model: ReviewerModel | None = None,
         checkpointer: BaseCheckpointSaver[Any] | None = None,
         clock: Clock | None = None,
+        guideline_store: GuidelineStore | None = None,
     ) -> None:
         self.settings = settings or get_settings()
         self.db_path = resolve_db_path(db_path or self.settings.database_path)
@@ -61,6 +63,9 @@ class ReviewerService:
             checkpoint_path or self.settings.checkpoint_path
         )
         self.clock = clock or get_clock()
+        self.guideline_store = guideline_store or GuidelineStore(
+            persist_directory=self.settings.chroma_path
+        )
 
         # Model configuration
         if model is not None:
@@ -108,6 +113,7 @@ class ReviewerService:
             checkpointer=self.checkpointer,
             model=self.model,
             max_diff_size_kb=self.settings.max_diff_size_kb,
+            guideline_store=self.guideline_store,
         )
 
     async def close(self) -> None:
