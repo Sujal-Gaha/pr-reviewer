@@ -8,7 +8,12 @@ from fastapi import Depends, Request
 
 from pr_reviewer.config import Settings, get_settings
 from pr_reviewer.db.database import get_db_connection
-from pr_reviewer.db.repositories import FindingRepository, ReviewRepository
+from pr_reviewer.db.repositories import (
+    FindingRepository,
+    GuidelineRepository,
+    ReviewRepository,
+)
+from pr_reviewer.guidelines.store import GuidelineStore
 from pr_reviewer.service import ReviewerService
 
 
@@ -51,3 +56,24 @@ def get_service(request: Request) -> ReviewerService:
     """Retrieve shared ReviewerService instance from FastAPI application state."""
     service: ReviewerService = request.app.state.service
     return service
+
+
+async def get_guideline_repository(
+    conn: Annotated[aiosqlite.Connection, Depends(get_db)],
+) -> GuidelineRepository:
+    """Provide GuidelineRepository bound to active request connection."""
+    return GuidelineRepository(conn)
+
+
+def get_guideline_store(request: Request) -> GuidelineStore:
+    """Provide GuidelineStore from service or application state."""
+    if hasattr(request.app.state, "service") and hasattr(
+        request.app.state.service, "guideline_store"
+    ):
+        store: GuidelineStore = request.app.state.service.guideline_store
+        return store
+    if hasattr(request.app.state, "guideline_store"):
+        store_app: GuidelineStore = request.app.state.guideline_store
+        return store_app
+    settings = get_current_settings(request)
+    return GuidelineStore(persist_directory=settings.chroma_path)
