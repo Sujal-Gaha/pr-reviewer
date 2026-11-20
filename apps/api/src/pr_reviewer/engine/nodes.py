@@ -18,7 +18,12 @@ from pr_reviewer.github.poster import GitHubReviewPoster
 from pr_reviewer.guidelines.store import GuidelineStore
 from pr_reviewer.llm.fake import FakeReviewerModel
 from pr_reviewer.llm.protocol import ReviewerModel
-from pr_reviewer.metrics import record_files, record_findings_count, record_llm_call
+from pr_reviewer.metrics import (
+    record_files,
+    record_findings_count,
+    record_llm_call,
+    record_location_validation,
+)
 from pr_reviewer.schemas.findings import FindingCategory, FindingDraft, ReviewSummary
 from pr_reviewer.schemas.github import parse_github_target
 from pr_reviewer.schemas.review import ReviewAdvanceCommand
@@ -296,6 +301,11 @@ class ReviewerNodes:
         drafts = [FindingDraft.model_validate(d) for d in raw_drafts]
 
         validated = self.validator.validate_findings(drafts, file_diffs)
+        record_location_validation(
+            raw_count=len(drafts),
+            pruned_count=self.validator.last_pruned_count,
+            clamped_count=self.validator.last_clamped_count,
+        )
         return {"validated_findings": [f.model_dump(mode="json") for f in validated]}
 
     def deduplicate_and_rank(self, state: ReviewerState) -> dict[str, Any]:

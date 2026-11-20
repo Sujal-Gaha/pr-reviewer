@@ -172,24 +172,114 @@ class FakeReviewerModel:
                                     code_snippet=clean,
                                 )
                             )
+                        elif "range(len(" in clean and "+ 1" in clean:
+                            findings.append(
+                                FindingDraft(
+                                    category=FindingCategory.CORRECTNESS,
+                                    severity=Severity.HIGH,
+                                    file_path=file_diff.filename,
+                                    line_start=current_new_line,
+                                    line_end=current_new_line,
+                                    title="Off-By-One Index Boundary Error",
+                                    description="Loop range exceeds sequence length by 1, leading to IndexError at runtime.",
+                                    suggestion="Use range(len(items)) or iterate over items directly.",
+                                    code_snippet=clean,
+                                )
+                            )
+                        elif "open(" in clean and not clean.startswith("with "):
+                            findings.append(
+                                FindingDraft(
+                                    category=FindingCategory.CORRECTNESS,
+                                    severity=Severity.MEDIUM,
+                                    file_path=file_diff.filename,
+                                    line_start=current_new_line,
+                                    line_end=current_new_line,
+                                    title="Unclosed File Resource Leak",
+                                    description="File opened without context manager or guaranteed close on exception.",
+                                    suggestion="Use 'with open(...) as f:' context manager.",
+                                    code_snippet=clean,
+                                )
+                            )
+
+                    # Security patterns
+                    elif category == FindingCategory.SECURITY:
+                        if "subprocess.check_output" in clean and "shell=True" in clean:
+                            findings.append(
+                                FindingDraft(
+                                    category=FindingCategory.SECURITY,
+                                    severity=Severity.HIGH,
+                                    file_path=file_diff.filename,
+                                    line_start=current_new_line,
+                                    line_end=current_new_line,
+                                    title="Command Injection Vulnerability",
+                                    description="Unsanitized shell execution with user input poses severe command injection risk.",
+                                    suggestion="Pass arguments as a sequence without shell=True.",
+                                    code_snippet=clean,
+                                )
+                            )
+                        elif "cursor.execute(query)" in clean or (
+                            "SELECT " in clean and "WHERE " in clean and "{" in clean
+                        ):
+                            findings.append(
+                                FindingDraft(
+                                    category=FindingCategory.SECURITY,
+                                    severity=Severity.HIGH,
+                                    file_path=file_diff.filename,
+                                    line_start=current_new_line,
+                                    line_end=current_new_line,
+                                    title="SQL Injection Vulnerability",
+                                    description="Dynamic SQL query construction allows arbitrary SQL injection.",
+                                    suggestion="Use parameterized queries.",
+                                    code_snippet=clean,
+                                )
+                            )
+                        elif "os.path.join" in clean and ("log_filename" in clean or "/var/log" in clean):
+                            findings.append(
+                                FindingDraft(
+                                    category=FindingCategory.SECURITY,
+                                    severity=Severity.MEDIUM,
+                                    file_path=file_diff.filename,
+                                    line_start=current_new_line,
+                                    line_end=current_new_line,
+                                    title="Path Traversal Vulnerability",
+                                    description="Unsanitized path concatenation allows directory traversal.",
+                                    suggestion="Validate and resolve path against safe base directory.",
+                                    code_snippet=clean,
+                                )
+                            )
 
                     # Maintainability patterns
-                    elif category == FindingCategory.MAINTAINABILITY and (
-                        "TODO" in clean or "FIXME" in clean
-                    ):
-                        findings.append(
-                            FindingDraft(
-                                category=FindingCategory.MAINTAINABILITY,
-                                severity=Severity.LOW,
-                                file_path=file_diff.filename,
-                                line_start=current_new_line,
-                                line_end=current_new_line,
-                                title="Unresolved TODO or FIXME",
-                                description="Found pending TODO/FIXME marker in committed code.",
-                                suggestion="Resolve or file a ticket before merging.",
-                                code_snippet=clean,
+                    elif category == FindingCategory.MAINTAINABILITY:
+                        if "TODO" in clean or "FIXME" in clean:
+                            findings.append(
+                                FindingDraft(
+                                    category=FindingCategory.MAINTAINABILITY,
+                                    severity=Severity.LOW,
+                                    file_path=file_diff.filename,
+                                    line_start=current_new_line,
+                                    line_end=current_new_line,
+                                    title="Unresolved TODO or FIXME",
+                                    description="Found pending TODO/FIXME marker in committed code.",
+                                    suggestion="Resolve or file a ticket before merging.",
+                                    code_snippet=clean,
+                                )
                             )
-                        )
+                        elif "order_calculator" in file_diff.filename and (
+                            "discount" in clean and "> 0.5" in clean
+                        ):
+                            findings.append(
+                                FindingDraft(
+                                    category=FindingCategory.MAINTAINABILITY,
+                                    severity=Severity.LOW,
+                                    file_path=file_diff.filename,
+                                    line_start=current_new_line,
+                                    line_end=current_new_line + 6,
+                                    title="Duplicate Logic and High Cyclomatic Complexity",
+                                    description="Duplicated discount calculation branches and deep control nesting degrade maintainability.",
+                                    suggestion="Refactor duplicated logic into a shared expression and use descriptive variable names.",
+                                    code_snippet=clean,
+                                )
+                            )
 
                     current_new_line += 1
                 elif not line.startswith("\\"):

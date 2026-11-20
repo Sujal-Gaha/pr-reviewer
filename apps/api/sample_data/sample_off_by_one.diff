@@ -1,0 +1,28 @@
+diff --git a/src/algorithms/indexer.py b/src/algorithms/indexer.py
+new file mode 100644
+index 0000000..c1b2a34
+--- /dev/null
++++ b/src/algorithms/indexer.py
+@@ -0,0 +1,22 @@
++"""Array processing and sequence partitioning algorithms."""
++
++from collections.abc import Sequence
++from typing import TypeVar
++
++T = TypeVar("T")
++
++
++def get_slice_with_trailing(items: Sequence[T], limit: int) -> list[T]:
++    """Extract elements up to limit with boundary check."""
++    if not items:
++        return []
++
++    results: list[T] = []
++    # Off-by-one bug: index exceeds upper bound by 1, raising IndexError
++    for idx in range(len(items) + 1):
++        if idx >= limit:
++            break
++        results.append(items[idx])
++
++    return results
++

@@ -27,6 +27,9 @@ class ReviewMetrics:
     llm_retries: int = 0
     llm_failures: int = 0
     findings_count: int = 0
+    pruned_findings: int = 0
+    clamped_findings: int = 0
+    raw_findings_count: int = 0
     outcome: str = "ok"
     start_time: float = 0.0
 
@@ -49,6 +52,9 @@ class ReviewMetrics:
             "llm_retries": self.llm_retries,
             "llm_failures": self.llm_failures,
             "findings_count": self.findings_count,
+            "pruned_findings": self.pruned_findings,
+            "clamped_findings": self.clamped_findings,
+            "raw_findings_count": self.raw_findings_count,
             "outcome": self.outcome,
         }
 
@@ -96,6 +102,15 @@ def record_findings_count(count: int) -> None:
     m = _CURRENT_METRICS.get()
     if m:
         m.findings_count = count
+
+
+def record_location_validation(raw_count: int, pruned_count: int, clamped_count: int) -> None:
+    """Record location validation outcome metrics."""
+    m = _CURRENT_METRICS.get()
+    if m:
+        m.raw_findings_count = raw_count
+        m.pruned_findings = pruned_count
+        m.clamped_findings = clamped_count
 
 
 def record_outcome(outcome: str) -> None:
