@@ -12,11 +12,15 @@ from pr_reviewer.diff.schemas import FileDiff, ReviewContext
 from pr_reviewer.engine.dedup import deduplicate_and_rank_findings
 from pr_reviewer.engine.state import ReviewerState
 from pr_reviewer.engine.validator import LocationValidator
+from pr_reviewer.errors import AppError
+from pr_reviewer.github.client import GitHubClient
+from pr_reviewer.github.poster import GitHubReviewPoster
 from pr_reviewer.guidelines.store import GuidelineStore
 from pr_reviewer.llm.fake import FakeReviewerModel
 from pr_reviewer.llm.protocol import ReviewerModel
 from pr_reviewer.metrics import record_files, record_findings_count, record_llm_call
 from pr_reviewer.schemas.findings import FindingCategory, FindingDraft, ReviewSummary
+from pr_reviewer.schemas.github import parse_github_target
 from pr_reviewer.schemas.review import ReviewAdvanceCommand
 from pr_reviewer.static_analysis.correlator import FindingCorrelator
 from pr_reviewer.static_analysis.runner import StaticAnalysisRunner
@@ -50,6 +54,8 @@ class ReviewerNodes:
         guideline_store: GuidelineStore | None = None,
         static_analysis_runner: StaticAnalysisRunner | None = None,
         finding_correlator: FindingCorrelator | None = None,
+        github_client: GitHubClient | None = None,
+        github_poster: GitHubReviewPoster | None = None,
     ) -> None:
         self.default_model = model or FakeReviewerModel()
         self.diff_parser = UnifiedDiffParser(max_size_kb=max_diff_size_kb, redact=True)
@@ -59,6 +65,12 @@ class ReviewerNodes:
         self.guideline_store = guideline_store or GuidelineStore()
         self.static_analysis_runner = static_analysis_runner or StaticAnalysisRunner()
         self.finding_correlator = finding_correlator or FindingCorrelator()
+        self.github_client = github_client
+        self.github_poster = github_poster or (
+            GitHubReviewPoster(client=self.github_client)
+            if self.github_client
+            else GitHubReviewPoster()
+        )
 
     def _get_model(self, config: RunnableConfig | None) -> ReviewerModel:
         return _resolve_model(config, self.default_model)
@@ -88,11 +100,51 @@ class ReviewerNodes:
                 return correlator
         return self.finding_correlator
 
-    def ingest_diff(self, state: ReviewerState) -> dict[str, Any]:
-        """Parse raw diff text into serialized FileDiff structures using Phase 1 parser."""
+    def _get_github_client(self, config: RunnableConfig | None) -> GitHubClient | None:
+        if config:
+            client = config.get("configurable", {}).get("github_client")
+            if client is not None and isinstance(client, GitHubClient):
+                return client
+        return self.github_client
+
+    def _get_github_poster(self, config: RunnableConfig | None) -> GitHubReviewPoster:
+        if config:
+            poster = config.get("configurable", {}).get("github_poster")
+            if poster is not None and isinstance(poster, GitHubReviewPoster):
+                return poster
+        return self.github_poster
+
+    async def ingest_diff(
+        self, state: ReviewerState, config: RunnableConfig | None = None
+    ) -> dict[str, Any]:
+        """Parse raw diff text into serialized FileDiff structures using Phase 1 parser.
+
+        If source_type == 'github_pr' and raw_diff is not yet populated, fetches diff from GitHub.
+        """
         raw_diff = state.get("raw_diff", "")
+        source_type = state.get("source_type", "local_diff")
+        repo_path_or_url = state.get("repo_path_or_url", "")
+
+        if source_type == "github_pr" and not raw_diff.strip() and repo_path_or_url:
+            client = self._get_github_client(config)
+            if client is not None:
+                try:
+                    owner, repo, pull_number = parse_github_target(repo_path_or_url)
+                    raw_diff = await client.get_pull_request_diff(
+                        owner, repo, pull_number
+                    )
+                except Exception as exc:
+                    logger.exception(
+                        "Failed to fetch GitHub PR diff in ingest_diff: %s", exc
+                    )
+                    return {
+                        "parsed_files": [],
+                        "raw_diff": "",
+                        "error": {"code": "github_fetch_failed", "detail": str(exc)},
+                    }
+
         if not raw_diff.strip():
-            return {"parsed_files": []}
+            return {"parsed_files": [], "raw_diff": raw_diff}
 
         try:
             result = self.diff_parser.parse(raw_diff)
@@ -101,11 +153,15 @@ class ReviewerNodes:
                 additions=result.diff_summary.total_additions,
                 deletions=result.diff_summary.total_deletions,
             )
-            return {"parsed_files": [f.model_dump() for f in result.files]}
+            return {
+                "parsed_files": [f.model_dump() for f in result.files],
+                "raw_diff": raw_diff,
+            }
         except Exception as exc:
             logger.error("Failed to parse diff: %s", exc)
             return {
                 "parsed_files": [],
+                "raw_diff": raw_diff,
                 "error": {"code": "invalid_diff", "detail": str(exc)},
             }
 
@@ -127,14 +183,25 @@ class ReviewerNodes:
         return "retrieve_guidelines"
 
     def empty_diff_report(self, state: ReviewerState) -> dict[str, Any]:
-        """Generate graceful zero-finding summary for empty or binary diffs."""
+        """Generate graceful zero-finding summary for empty or binary diffs or report ingestion error."""
+        err = state.get("error")
+        exec_summary = (
+            f"Review could not proceed due to ingestion error: {err.get('detail', err.get('message', 'Unknown error'))}"
+            if err
+            else "No inspectable code changes found in diff (empty or binary changes only)."
+        )
+        overall_risk: Literal["low", "medium", "high", "critical"] = (
+            "high" if err else "low"
+        )
         summary = ReviewSummary(
-            overall_risk="low",
-            score=100,
-            executive_summary=(
-                "No inspectable code changes found in diff (empty or binary changes only)."
+            overall_risk=overall_risk,
+            score=0 if err else 100,
+            executive_summary=exec_summary,
+            key_recommendations=(
+                [f"Fix ingestion error: {err.get('detail', err.get('message'))}"]
+                if err
+                else []
             ),
-            key_recommendations=[],
             category_breakdown={
                 FindingCategory.CORRECTNESS.value: 0,
                 FindingCategory.SECURITY.value: 0,
@@ -148,7 +215,7 @@ class ReviewerNodes:
             "validated_findings": [],
             "deduplicated_findings": [],
             "review_summary": summary.model_dump(mode="json"),
-            "approval_status": "approved",
+            "approval_status": "rejected" if err else "approved",
             "approved_actions": [],
             "external_action_results": [],
         }
@@ -377,18 +444,32 @@ class ReviewerNodes:
             elif resumed_data in ("modified", "modify"):
                 approval_status = "modified"
 
-        return {
+        out_state: dict[str, Any] = {
             "approval_status": approval_status,
             "approved_actions": approved_actions,
         }
+        if (
+            isinstance(resumed_data, ReviewAdvanceCommand)
+            and resumed_data.modified_summary
+        ):
+            out_state["modified_summary"] = resumed_data.modified_summary
+        elif isinstance(resumed_data, dict) and resumed_data.get("modified_summary"):
+            out_state["modified_summary"] = resumed_data["modified_summary"]
 
-    def post_or_export(self, state: ReviewerState) -> dict[str, Any]:
+        return out_state
+
+    async def post_or_export(
+        self, state: ReviewerState, config: RunnableConfig | None = None
+    ) -> dict[str, Any]:
         """Execute approved side-effects (e.g. export markdown or post GitHub comments)."""
         approval_status = state.get("approval_status", "pending")
         approved_actions = state.get("approved_actions", [])
         results: list[dict[str, Any]] = []
 
-        if approval_status == "approved":
+        if approval_status in ("approved", "modified"):
+            summary = state.get("modified_summary") or state.get("review_summary", {})
+            findings = state.get("deduplicated_findings", [])
+
             for action in approved_actions:
                 if action == "export_markdown":
                     results.append(
@@ -399,13 +480,63 @@ class ReviewerNodes:
                         }
                     )
                 elif action == "post_github":
-                    results.append(
-                        {
-                            "action": "post_github",
-                            "status": "simulated",
-                            "details": "GitHub comment publishing simulated (read-only client default)",
-                        }
-                    )
+                    target = state.get("repo_path_or_url", "")
+                    if not target:
+                        results.append(
+                            {
+                                "action": "post_github",
+                                "status": "skipped",
+                                "details": "No valid GitHub PR target found in review state (repo_path_or_url missing)",
+                            }
+                        )
+                        continue
+
+                    try:
+                        owner, repo, pull_number = parse_github_target(target)
+                    except ValueError as exc:
+                        results.append(
+                            {
+                                "action": "post_github",
+                                "status": "skipped",
+                                "details": f"Invalid GitHub PR target '{target}': {exc}",
+                            }
+                        )
+                        continue
+
+                    poster = self._get_github_poster(config)
+                    try:
+                        post_res = await poster.post_review(
+                            owner=owner,
+                            repo=repo,
+                            pull_number=pull_number,
+                            summary=summary,
+                            findings=findings,
+                        )
+                        results.append(post_res)
+                    except AppError as exc:
+                        logger.warning(
+                            "GitHub review post returned AppError: %s", exc.detail
+                        )
+                        results.append(
+                            {
+                                "action": "post_github",
+                                "status": "failed",
+                                "details": exc.detail,
+                                "code": exc.code,
+                            }
+                        )
+                    except Exception as exc:
+                        logger.exception(
+                            "Unexpected error while posting GitHub review: %s", exc
+                        )
+                        results.append(
+                            {
+                                "action": "post_github",
+                                "status": "failed",
+                                "details": str(exc),
+                                "code": "internal_error",
+                            }
+                        )
                 else:
                     results.append(
                         {
@@ -427,4 +558,4 @@ class ReviewerNodes:
 
     def finish(self, state: ReviewerState) -> dict[str, Any]:
         """Finalize state and mark workflow execution complete."""
-        return {"error": None}
+        return {"error": state.get("error")}

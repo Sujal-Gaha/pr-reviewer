@@ -8,6 +8,8 @@ from langgraph.graph.state import CompiledStateGraph
 
 from pr_reviewer.engine.nodes import ReviewerNodes
 from pr_reviewer.engine.state import ReviewerState
+from pr_reviewer.github.client import GitHubClient
+from pr_reviewer.github.poster import GitHubReviewPoster
 from pr_reviewer.guidelines.store import GuidelineStore
 from pr_reviewer.llm.protocol import ReviewerModel
 from pr_reviewer.static_analysis.correlator import FindingCorrelator
@@ -22,6 +24,8 @@ def build_reviewer_graph(
     guideline_store: GuidelineStore | None = None,
     static_analysis_runner: StaticAnalysisRunner | None = None,
     finding_correlator: FindingCorrelator | None = None,
+    github_client: GitHubClient | None = None,
+    github_poster: GitHubReviewPoster | None = None,
 ) -> StateGraph[ReviewerState]:
     """Construct the StateGraph DAG matching the parallel specialist review architecture.
 
@@ -42,6 +46,8 @@ def build_reviewer_graph(
         guideline_store=guideline_store,
         static_analysis_runner=static_analysis_runner,
         finding_correlator=finding_correlator,
+        github_client=github_client,
+        github_poster=github_poster,
     )
 
     # 1. Register nodes
@@ -107,6 +113,8 @@ def compile_reviewer_graph(
     guideline_store: GuidelineStore | None = None,
     static_analysis_runner: StaticAnalysisRunner | None = None,
     finding_correlator: FindingCorrelator | None = None,
+    github_client: GitHubClient | None = None,
+    github_poster: GitHubReviewPoster | None = None,
 ) -> CompiledStateGraph[ReviewerState, Any, Any, Any]:
     """Compile the reviewer workflow graph with safety backstop recursion_limit=50.
 
@@ -119,5 +127,7 @@ def compile_reviewer_graph(
         guideline_store=guideline_store,
         static_analysis_runner=static_analysis_runner,
         finding_correlator=finding_correlator,
+        github_client=github_client,
+        github_poster=github_poster,
     )
     return builder.compile(checkpointer=checkpointer)

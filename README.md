@@ -185,17 +185,19 @@ Out-of-the-box diff datasets are provided in `apps/api/sample_data/`:
 
 FastAPI application exposes production endpoints for review orchestration, status inspection, and real-time streaming:
 
-| Method   | Endpoint                    | Description                                                                                        |
-| :------- | :-------------------------- | :------------------------------------------------------------------------------------------------- |
-| `GET`    | `/api/health`               | Readiness diagnostic reporting SQLite connectivity, Ollama reachability, model, and version        |
-| `POST`   | `/api/reviews`              | Create review session from unified diff payload (`ReviewCreate`) and launch background analysis    |
-| `GET`    | `/api/reviews`              | List recent review sessions ordered by newest first                                                |
-| `GET`    | `/api/reviews/{id}`         | Retrieve full review details (`ReviewView`) including summary and structured findings              |
-| `POST`   | `/api/reviews/{id}/advance` | Resume paused review at `human_approval_gate` via `ReviewAdvanceCommand` (approve/reject/modify)   |
-| `GET`    | `/api/reviews/{id}/stream`  | Server-Sent Events (`text/event-stream`) streaming real-time node progress and discovered findings |
-| `POST`   | `/api/guidelines`           | Ingest markdown coding guidelines, chunk rules, and index into ChromaDB and SQLite                 |
-| `GET`    | `/api/guidelines`           | List all stored coding standards and chunk counts                                                  |
-| `DELETE` | `/api/guidelines/{id}`      | Delete coding guideline from SQLite and ChromaDB vector collection                                 |
+| Method | Endpoint              | Description                                                                                                        |
+| :----- | :-------------------- | :----------------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/health`         | Readiness diagnostic reporting SQLite connectivity, Ollama reachability, model, and version                        |
+| `POST` | `/api/reviews`        | Create review session from unified diff payload (`ReviewCreate`) and launch background analysis                    |
+| `POST` | `/api/github/reviews` | Ingest GitHub Pull Request read-only (`GitHubReviewCreate`), persist review session, and start background analysis |
+| `GET`  | `/api/reviews`        | List recent review sessions ordered by newest first                                                                |
+
+| `GET` | `/api/reviews/{id}` | Retrieve full review details (`ReviewView`) including summary and structured findings |
+| `POST` | `/api/reviews/{id}/advance` | Resume paused review at `human_approval_gate` via `ReviewAdvanceCommand` (approve/reject/modify) |
+| `GET` | `/api/reviews/{id}/stream` | Server-Sent Events (`text/event-stream`) streaming real-time node progress and discovered findings |
+| `POST` | `/api/guidelines` | Ingest markdown coding guidelines, chunk rules, and index into ChromaDB and SQLite |
+| `GET` | `/api/guidelines` | List all stored coding standards and chunk counts |
+| `DELETE` | `/api/guidelines/{id}` | Delete coding guideline from SQLite and ChromaDB vector collection |
 
 ---
 

@@ -214,6 +214,48 @@
         }
       }
     },
+    "/api/github/reviews": {
+      "post": {
+        "tags": [
+          "github"
+        ],
+        "summary": "Create Github Review",
+        "description": "Ingest a GitHub pull request read-only, create review session, and launch background analysis.",
+        "operationId": "create_github_review_api_github_reviews_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GitHubReviewCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/reviews/{id}/stream": {
       "get": {
         "tags": [
@@ -495,6 +537,70 @@
         "title": "FindingCategory",
         "description": "Quality review specialty category."
       },
+      "GitHubReviewCreate": {
+        "properties": {
+          "owner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner",
+            "description": "Repository owner or organization"
+          },
+          "repo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repo",
+            "description": "Repository name"
+          },
+          "pull_number": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pull Number",
+            "description": "Pull request number"
+          },
+          "pr_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pr Url",
+            "description": "Full GitHub PR URL (e.g. 'https://github.com/owner/repo/pull/123') or short reference ('owner/repo#123')"
+          },
+          "guidelines": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Guidelines",
+            "description": "Optional list of guideline rule texts to enforce during review"
+          }
+        },
+        "type": "object",
+        "title": "GitHubReviewCreate",
+        "description": "Payload to initiate a review from a GitHub Pull Request."
+      },
       "GuidelineCreate": {
         "properties": {
           "title": {
@@ -687,6 +793,17 @@
           "raw_diff": {
             "type": "string",
             "title": "Raw Diff"
+          },
+          "repo_path_or_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repo Path Or Url"
           },
           "guidelines": {
             "items": {

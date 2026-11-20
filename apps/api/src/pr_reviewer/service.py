@@ -26,6 +26,8 @@ from pr_reviewer.diff.parser import UnifiedDiffParser
 from pr_reviewer.engine.graph import compile_reviewer_graph
 from pr_reviewer.engine.state import ReviewerState
 from pr_reviewer.errors import AppError, ReviewConflictError, ReviewNotFoundError
+from pr_reviewer.github.client import GitHubClient
+from pr_reviewer.github.poster import GitHubReviewPoster
 from pr_reviewer.guidelines.store import GuidelineStore
 from pr_reviewer.llm.fake import FakeReviewerModel
 from pr_reviewer.llm.ollama import OllamaReviewerModel
@@ -39,7 +41,13 @@ from pr_reviewer.schemas.events import (
     ReviewStreamEvent,
 )
 from pr_reviewer.schemas.findings import Finding, FindingDraft, ReviewSummary
-from pr_reviewer.schemas.review import ReviewAdvanceCommand, ReviewCreate, ReviewView
+from pr_reviewer.schemas.github import GitHubReviewCreate
+from pr_reviewer.schemas.review import (
+    ReviewAdvanceCommand,
+    ReviewCreate,
+    ReviewView,
+    SourceType,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -56,6 +64,8 @@ class ReviewerService:
         checkpointer: BaseCheckpointSaver[Any] | None = None,
         clock: Clock | None = None,
         guideline_store: GuidelineStore | None = None,
+        github_client: GitHubClient | None = None,
+        github_poster: GitHubReviewPoster | None = None,
     ) -> None:
         self.settings = settings or get_settings()
         self.db_path = resolve_db_path(db_path or self.settings.database_path)
@@ -66,6 +76,8 @@ class ReviewerService:
         self.guideline_store = guideline_store or GuidelineStore(
             persist_directory=self.settings.chroma_path
         )
+        self.github_client = github_client
+        self.github_poster = github_poster
 
         # Model configuration
         if model is not None:
@@ -99,6 +111,11 @@ class ReviewerService:
         """Initialize database schema, checkpointer connection, and compiled graph."""
         await init_db(self.db_path)
 
+        if self.github_client is None:
+            self.github_client = GitHubClient(token=self.settings.github_token)
+        if self.github_poster is None:
+            self.github_poster = GitHubReviewPoster(client=self.github_client)
+
         if self.checkpointer is None:
             self._checkpointer_ctx = AsyncSqliteSaver.from_conn_string(
                 self.checkpoint_path
@@ -114,6 +131,8 @@ class ReviewerService:
             model=self.model,
             max_diff_size_kb=self.settings.max_diff_size_kb,
             guideline_store=self.guideline_store,
+            github_client=self.github_client,
+            github_poster=self.github_poster,
         )
 
     async def close(self) -> None:
@@ -123,6 +142,9 @@ class ReviewerService:
             task.cancel()
         if self._background_tasks:
             await asyncio.gather(*self._background_tasks, return_exceptions=True)
+
+        if self.github_client is not None:
+            await self.github_client.close()
 
         if self._checkpointer_ctx:
             await self._checkpointer_ctx.__aexit__(None, None, None)
@@ -163,6 +185,23 @@ class ReviewerService:
         # 2. Persist initial review and changed files in SQLite
         async with get_db_connection(self.db_path) as conn:
             repo = ReviewRepository(conn, self.clock)
+            if payload.repository_id:
+                repo_name = payload.repository_id.split("/")[-1]
+                path_or_url = payload.repo_path_or_url or payload.repository_id
+                vcs_type = "github" if payload.source_type == "github_pr" else "git"
+                await conn.execute(
+                    """
+                    INSERT OR IGNORE INTO repositories (id, name, vcs_type, path_or_url, created_at)
+                    VALUES (?, ?, ?, ?, ?)
+                    """,
+                    (
+                        payload.repository_id,
+                        repo_name,
+                        vcs_type,
+                        path_or_url,
+                        self.clock.now().isoformat(),
+                    ),
+                )
             review_view = await repo.create_review(
                 review_id=review_id,
                 title=payload.title,
@@ -179,6 +218,8 @@ class ReviewerService:
                 review_id=review_id,
                 raw_diff=payload.raw_diff,
                 guidelines=payload.guidelines,
+                source_type=payload.source_type,
+                repo_path_or_url=payload.repo_path_or_url or "",
             )
         )
         self._background_tasks.add(task)
@@ -186,8 +227,47 @@ class ReviewerService:
 
         return review_view
 
+    async def create_and_start_github_review(
+        self, payload: GitHubReviewCreate
+    ) -> ReviewView:
+        """Initiate review from GitHub PR: fetch metadata & diff, persist, and run background analysis."""
+        if self.github_client is None:
+            await self.initialize()
+        assert self.github_client is not None
+
+        owner, repo, pull_number = payload.resolve_target()
+
+        # 1. Fetch metadata and diff read-only from GitHub API
+        pr_metadata = await self.github_client.get_pull_request(
+            owner, repo, pull_number
+        )
+        raw_diff = await self.github_client.get_pull_request_diff(
+            owner, repo, pull_number
+        )
+
+        pr_title = pr_metadata.get("title") or f"PR #{pull_number}: {owner}/{repo}"
+        html_url = pr_metadata.get(
+            "html_url", f"https://github.com/{owner}/{repo}/pull/{pull_number}"
+        )
+
+        # 2. Delegate to create_and_start_review with source_type="github_pr"
+        review_create = ReviewCreate(
+            repository_id=f"{owner}/{repo}",
+            title=pr_title,
+            source_type="github_pr",
+            raw_diff=raw_diff,
+            repo_path_or_url=html_url,
+            guidelines=payload.guidelines,
+        )
+        return await self.create_and_start_review(review_create)
+
     async def _run_review(
-        self, review_id: str, raw_diff: str, guidelines: list[str]
+        self,
+        review_id: str,
+        raw_diff: str,
+        guidelines: list[str],
+        source_type: SourceType = "local_diff",
+        repo_path_or_url: str = "",
     ) -> None:
         """Background worker executing graph streaming and handling pause at human gate."""
         try:
@@ -207,14 +287,20 @@ class ReviewerService:
 
                 input_state: ReviewerState = {
                     "review_id": review_id,
-                    "repo_path_or_url": "",
-                    "source_type": "local_diff",
+                    "repo_path_or_url": repo_path_or_url,
+                    "source_type": source_type,
                     "raw_diff": raw_diff,
                 }
                 if guidelines:
                     input_state["guidelines"] = [{"content": g} for g in guidelines]
 
-                config: RunnableConfig = {"configurable": {"thread_id": review_id}}
+                config: RunnableConfig = {
+                    "configurable": {
+                        "thread_id": review_id,
+                        "github_client": self.github_client,
+                        "github_poster": self.github_poster,
+                    }
+                }
 
                 # Stream updates through graph nodes
                 async for chunk in self.graph.astream(
@@ -363,7 +449,13 @@ class ReviewerService:
                 NodeStartEvent(review_id=review_id, node="human_approval_gate"),
             )
 
-            config: RunnableConfig = {"configurable": {"thread_id": review_id}}
+            config: RunnableConfig = {
+                "configurable": {
+                    "thread_id": review_id,
+                    "github_client": self.github_client,
+                    "github_poster": self.github_poster,
+                }
+            }
 
             # Resume execution by passing Command to LangGraph
             async for chunk in self.graph.astream(
