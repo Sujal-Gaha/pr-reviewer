@@ -249,6 +249,108 @@
           }
         }
       }
+    },
+    "/api/guidelines": {
+      "get": {
+        "tags": [
+          "guidelines"
+        ],
+        "summary": "List Guidelines",
+        "description": "List all stored coding standards and chunk counts.",
+        "operationId": "list_guidelines_api_guidelines_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/GuidelineView"
+                  },
+                  "type": "array",
+                  "title": "Response List Guidelines Api Guidelines Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "guidelines"
+        ],
+        "summary": "Create Guideline",
+        "description": "Ingest markdown coding guideline, chunk rules, and index into ChromaDB and SQLite.",
+        "operationId": "create_guideline_api_guidelines_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GuidelineCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuidelineView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/guidelines/{id}": {
+      "delete": {
+        "tags": [
+          "guidelines"
+        ],
+        "summary": "Delete Guideline",
+        "description": "Remove guideline from both SQLite and ChromaDB vector collection.",
+        "operationId": "delete_guideline_api_guidelines__id__delete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -311,6 +413,24 @@
             "title": "Code Snippet",
             "description": "Relevant code snippet from diff"
           },
+          "corroborated_by_tool": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corroborated By Tool"
+          },
+          "confidence_score": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence Score",
+            "default": 0.8
+          },
           "id": {
             "type": "string",
             "title": "Id"
@@ -329,17 +449,6 @@
               }
             ],
             "title": "File Id"
-          },
-          "corroborated_by_tool": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Corroborated By Tool"
           },
           "status": {
             "type": "string",
@@ -385,6 +494,71 @@
         ],
         "title": "FindingCategory",
         "description": "Quality review specialty category."
+      },
+      "GuidelineCreate": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "Document or standard title"
+          },
+          "category": {
+            "$ref": "#/components/schemas/FindingCategory",
+            "description": "Default category for guidelines in this document",
+            "default": "maintainability"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content",
+            "description": "Markdown guideline content"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "content"
+        ],
+        "title": "GuidelineCreate",
+        "description": "Payload to ingest a new guideline document."
+      },
+      "GuidelineView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "category": {
+            "$ref": "#/components/schemas/FindingCategory"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content"
+          },
+          "chunk_count": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Chunk Count",
+            "default": 1
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "category",
+          "content"
+        ],
+        "title": "GuidelineView",
+        "description": "Relational view of an ingested coding guideline document."
       },
       "HTTPValidationError": {
         "properties": {

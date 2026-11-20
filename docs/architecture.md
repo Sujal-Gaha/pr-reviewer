@@ -211,14 +211,17 @@ The FastAPI backend exposes endpoints for review session lifecycle management, c
 
 ### 7.1 Endpoint Catalog
 
-| Method | Path                        | Summary               | Description                                                                                                   |
-| :----- | :-------------------------- | :-------------------- | :------------------------------------------------------------------------------------------------------------ |
-| `GET`  | `/api/health`               | Health & Readiness    | Returns operational status, Ollama reachability, model, and database connection state                         |
-| `POST` | `/api/reviews`              | Create Review Session | Ingests raw unified diff payload (`ReviewCreate`), creates relational records, and starts background analysis |
-| `GET`  | `/api/reviews`              | List Reviews          | Returns recent review session summaries                                                                       |
-| `GET`  | `/api/reviews/{id}`         | Review Details        | Retrieves full `ReviewView` including summary, metrics, and structured findings                               |
-| `POST` | `/api/reviews/{id}/advance` | Human Gate Decision   | Delivers `ReviewAdvanceCommand` to resume graph from `human_approval_gate`                                    |
-| `GET`  | `/api/reviews/{id}/stream`  | SSE Progress Stream   | Emits Server-Sent Events (`text/event-stream`) with node progress and discovered findings                     |
+| Method   | Path                        | Summary               | Description                                                                                                   |
+| :------- | :-------------------------- | :-------------------- | :------------------------------------------------------------------------------------------------------------ |
+| `GET`    | `/api/health`               | Health & Readiness    | Returns operational status, Ollama reachability, model, and database connection state                         |
+| `POST`   | `/api/reviews`              | Create Review Session | Ingests raw unified diff payload (`ReviewCreate`), creates relational records, and starts background analysis |
+| `GET`    | `/api/reviews`              | List Reviews          | Returns recent review session summaries                                                                       |
+| `GET`    | `/api/reviews/{id}`         | Review Details        | Retrieves full `ReviewView` including summary, metrics, and structured findings                               |
+| `POST`   | `/api/reviews/{id}/advance` | Human Gate Decision   | Delivers `ReviewAdvanceCommand` to resume graph from `human_approval_gate`                                    |
+| `GET`    | `/api/reviews/{id}/stream`  | SSE Progress Stream   | Emits Server-Sent Events (`text/event-stream`) with node progress and discovered findings                     |
+| `POST`   | `/api/guidelines`           | Ingest Guideline      | Ingests markdown rule document, stores metadata in SQLite, and indexes embeddings into ChromaDB               |
+| `GET`    | `/api/guidelines`           | List Guidelines       | Lists all stored coding standards and rule chunk counts                                                       |
+| `DELETE` | `/api/guidelines/{id}`      | Delete Guideline      | Removes guideline from both SQLite and ChromaDB vector collection                                             |
 
 ### 7.2 Per-Review Concurrency Control & HTTP 409 Conflict
 
@@ -243,3 +246,22 @@ The SSE stream emits structured JSON payloads conforming to `ReviewStreamEvent`:
 - `awaiting_approval`: Emitted when graph execution reaches `human_approval_gate`.
 - `completed`: Emitted when all post-approval export tasks finish.
 - `error`: Emitted if an unexpected failure occurs during background execution.
+
+---
+
+## 8. Guideline Vector Storage & Static Analysis Corroboration
+
+### 8.1 Vector Guideline Store (`GuidelineStore` & ChromaDB)
+
+Team coding guidelines and style rules are ingested as Markdown files, parsed into discrete rule passages via `GuidelineParser`, and embedded in ChromaDB (`pr_reviewer_guidelines` collection).
+
+- **Offline Determinism:** Uses `FakeEmbeddingFunction` (term frequency hash embeddings) for tests and zero-dependency offline runs.
+- **Production Grounding:** Uses `OllamaEmbeddingFunctionWrapper` with `nomic-embed-text` with configurable timeout (`REVIEWER_EMBEDDING_TIMEOUT_SECONDS`).
+- **Graph Retrieval:** At `retrieve_guidelines`, the engine inspects modified file extensions and names to query relevant guidelines, injecting standards into prompt context for specialist LLMs.
+
+### 8.2 Static Analysis & Cross-Correlation (`StaticAnalysisRunner` & `FindingCorrelator`)
+
+- **Capability Discovery:** Checks presence of `ruff` and `bandit` via `shutil.which()`. Missing tools emit warnings and gracefully return empty alert collections without failing the review pipeline (Gap 4).
+- **Standalone Diff Staging:** When analyzing standalone diffs without a local git repository, files are staged into a `tempfile.TemporaryDirectory`. Lines preceding changed hunks are padded with empty newlines (`"\n" * (hunk.new_start - 1)`) so that linter line coordinates strictly match unified diff intervals.
+- **Exit Code Semantics:** Exit codes `0` and `1` (with valid JSON) are treated as successful linting runs; exit code > 1 or process exceptions are treated as tool failures with graceful fallback.
+- **Finding Corroboration:** `FindingCorrelator` links static alerts to LLM `FindingDraft` items by file path, line coordinate interval/proximity (+/- 2 lines), and category relevance. Corroborated findings receive `corroborated_by_tool = "ruff"` or `"bandit"`, confidence rating boosted to `1.0`, and severity promotion when tool severity is higher.

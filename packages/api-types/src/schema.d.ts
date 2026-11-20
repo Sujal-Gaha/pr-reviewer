@@ -108,6 +108,50 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/guidelines": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Guidelines
+     * @description List all stored coding standards and chunk counts.
+     */
+    get: operations["list_guidelines_api_guidelines_get"];
+    put?: never;
+    /**
+     * Create Guideline
+     * @description Ingest markdown coding guideline, chunk rules, and index into ChromaDB and SQLite.
+     */
+    post: operations["create_guideline_api_guidelines_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/guidelines/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Delete Guideline
+     * @description Remove guideline from both SQLite and ChromaDB vector collection.
+     */
+    delete: operations["delete_guideline_api_guidelines__id__delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -151,14 +195,19 @@ export interface components {
        * @description Relevant code snippet from diff
        */
       code_snippet?: string | null;
+      /** Corroborated By Tool */
+      corroborated_by_tool?: string | null;
+      /**
+       * Confidence Score
+       * @default 0.8
+       */
+      confidence_score: number;
       /** Id */
       id?: string;
       /** Review Id */
       review_id: string;
       /** File Id */
       file_id?: string | null;
-      /** Corroborated By Tool */
-      corroborated_by_tool?: string | null;
       /**
        * Status
        * @default open
@@ -182,6 +231,50 @@ export interface components {
      * @enum {string}
      */
     FindingCategory: "correctness" | "security" | "maintainability";
+    /**
+     * GuidelineCreate
+     * @description Payload to ingest a new guideline document.
+     */
+    GuidelineCreate: {
+      /**
+       * Title
+       * @description Document or standard title
+       */
+      title: string;
+      /**
+       * @description Default category for guidelines in this document
+       * @default maintainability
+       */
+      category: components["schemas"]["FindingCategory"];
+      /**
+       * Content
+       * @description Markdown guideline content
+       */
+      content: string;
+    };
+    /**
+     * GuidelineView
+     * @description Relational view of an ingested coding guideline document.
+     */
+    GuidelineView: {
+      /** Id */
+      id: string;
+      /** Title */
+      title: string;
+      category: components["schemas"]["FindingCategory"];
+      /** Content */
+      content: string;
+      /**
+       * Chunk Count
+       * @default 1
+       */
+      chunk_count: number;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at?: string;
+    };
     /** HTTPValidationError */
     HTTPValidationError: {
       /** Detail */
@@ -520,6 +613,88 @@ export interface operations {
     responses: {
       /** @description Successful Response */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_guidelines_api_guidelines_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GuidelineView"][];
+        };
+      };
+    };
+  };
+  create_guideline_api_guidelines_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["GuidelineCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GuidelineView"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  delete_guideline_api_guidelines__id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
         headers: {
           [name: string]: unknown;
         };
