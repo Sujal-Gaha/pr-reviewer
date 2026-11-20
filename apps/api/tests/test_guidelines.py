@@ -102,14 +102,9 @@ def test_guideline_store_add_and_query(guideline_store: GuidelineStore) -> None:
     assert count == 3
 
     # Query semantic store
-    matches = guideline_store.query_guidelines(
-        "parameterized queries SQL database", n_results=2
-    )
+    matches = guideline_store.query_guidelines("parameterized queries SQL database", n_results=2)
     assert len(matches) > 0
-    assert (
-        "SQL Injection" in matches[0]["metadata"]["title"]
-        or "SQL" in matches[0]["content"]
-    )
+    assert "SQL Injection" in matches[0]["metadata"]["title"] or "SQL" in matches[0]["content"]
     assert matches[0]["metadata"]["guideline_id"] == "py-rules-1"
 
 
@@ -176,9 +171,7 @@ async def test_guideline_api_lifecycle(tmp_path: Path) -> None:
 
     async with (
         app.router.lifespan_context(app),
-        httpx.AsyncClient(
-            transport=httpx.ASGITransport(app=app), base_url="http://test"
-        ) as client,
+        httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client,
     ):
         # 1. Create guideline
         create_payload = {

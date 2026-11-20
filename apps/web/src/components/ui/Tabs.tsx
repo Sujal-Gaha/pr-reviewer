@@ -13,12 +13,7 @@ export interface TabsProps {
   className?: string;
 }
 
-export function Tabs({
-  items,
-  activeTab,
-  onChange,
-  className = "",
-}: TabsProps) {
+export function Tabs({ items, activeTab, onChange, className = "" }: TabsProps) {
   const tabListRef = useRef<HTMLDivElement>(null);
 
   function handleKeyDown(event: React.KeyboardEvent, index: number) {
@@ -40,8 +35,7 @@ export function Tabs({
     const targetItem = items[nextIndex];
     if (targetItem) {
       onChange(targetItem.id);
-      const tabElements =
-        tabListRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+      const tabElements = tabListRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]');
       tabElements?.[nextIndex]?.focus();
     }
   }
@@ -76,9 +70,7 @@ export function Tabs({
             {typeof tab.count === "number" && (
               <span
                 className={`text-[11px] px-1.5 py-0.2 rounded-full font-bold ${
-                  isSelected
-                    ? "bg-emerald-800 text-white"
-                    : "bg-slate-800 text-slate-300"
+                  isSelected ? "bg-emerald-800 text-white" : "bg-slate-800 text-slate-300"
                 }`}
               >
                 {tab.count}

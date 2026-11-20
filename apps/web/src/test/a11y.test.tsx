@@ -63,17 +63,12 @@ describe("Accessibility & WAI-ARIA Suite", () => {
     const handleClose = vi.fn();
 
     render(
-      <Modal
-        isOpen={true}
-        onClose={handleClose}
-        title="Accessible Dialog"
-        description="Dialog details"
-      >
+      <Modal isOpen={true} onClose={handleClose} title="Accessible Dialog" description="Dialog details">
         <div>
           <button type="button">Inside Button 1</button>
           <button type="button">Inside Button 2</button>
         </div>
-      </Modal>,
+      </Modal>
     );
 
     const dialog = screen.getByRole("dialog");
@@ -91,14 +86,9 @@ describe("Accessibility & WAI-ARIA Suite", () => {
     const handleClose = vi.fn();
 
     render(
-      <Modal
-        isOpen={true}
-        onClose={handleClose}
-        title="Pending Action"
-        isLoading={true}
-      >
+      <Modal isOpen={true} onClose={handleClose} title="Pending Action" isLoading={true}>
         <p>Processing mutation...</p>
-      </Modal>,
+      </Modal>
     );
 
     await user.keyboard("{Escape}");

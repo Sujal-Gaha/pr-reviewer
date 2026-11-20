@@ -8,8 +8,6 @@ describe("App Root Smoke Test", () => {
     expect(screen.getByText("Skip to content")).toBeInTheDocument();
     expect(screen.getByText("AI Pull Request Reviewer")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Reviews" })).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Guidelines" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Guidelines" })).toBeInTheDocument();
   });
 });

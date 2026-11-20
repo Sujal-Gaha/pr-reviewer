@@ -20,15 +20,8 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
   size?: "sm" | "md";
 }
 
-export function Badge({
-  variant = "neutral",
-  size = "md",
-  className = "",
-  children,
-  ...props
-}: BadgeProps) {
-  const baseStyles =
-    "inline-flex items-center font-semibold rounded-md border tracking-wide uppercase";
+export function Badge({ variant = "neutral", size = "md", className = "", children, ...props }: BadgeProps) {
+  const baseStyles = "inline-flex items-center font-semibold rounded-md border tracking-wide uppercase";
 
   const sizeStyles = {
     sm: "text-[10px] leading-tight px-1.5 py-0.5 gap-1",
@@ -60,10 +53,7 @@ export function Badge({
   }[variant];
 
   return (
-    <span
-      className={`${baseStyles} ${sizeStyles} ${variantStyles} ${className}`}
-      {...props}
-    >
+    <span className={`${baseStyles} ${sizeStyles} ${variantStyles} ${className}`} {...props}>
       {children}
     </span>
   );

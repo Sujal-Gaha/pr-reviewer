@@ -78,9 +78,7 @@ def test_run_ruff_real_execution(tmp_path: Path) -> None:
 
     # Create a python file with intentional lint issue (unused import)
     py_file = tmp_path / "sample.py"
-    py_file.write_text(
-        "import sys\nimport os\n\ndef run():\n    return 1\n", encoding="utf-8"
-    )
+    py_file.write_text("import sys\nimport os\n\ndef run():\n    return 1\n", encoding="utf-8")
 
     alerts = runner.run_ruff(tmp_path, ["sample.py"])
     assert len(alerts) > 0

@@ -91,20 +91,12 @@ class FindingDraft(BaseModel):
     category: FindingCategory
     severity: Severity
     file_path: str
-    line_start: int = Field(
-        ge=0, description="Starting line in the changed file (0 for file-level)"
-    )
-    line_end: int = Field(
-        ge=0, description="Ending line in the changed file (0 for file-level)"
-    )
+    line_start: int = Field(ge=0, description="Starting line in the changed file (0 for file-level)")
+    line_end: int = Field(ge=0, description="Ending line in the changed file (0 for file-level)")
     title: str = Field(description="Concise description of the finding")
     description: str = Field(description="Detailed explanation and risk analysis")
-    suggestion: str | None = Field(
-        default=None, description="Actionable remediation advice or code diff"
-    )
-    code_snippet: str | None = Field(
-        default=None, description="Relevant code snippet from diff"
-    )
+    suggestion: str | None = Field(default=None, description="Actionable remediation advice or code diff")
+    code_snippet: str | None = Field(default=None, description="Relevant code snippet from diff")
     corroborated_by_tool: str | None = Field(
         default=None, description="Static analysis tool that corroborated finding"
     )
@@ -118,9 +110,7 @@ class FindingDraft(BaseModel):
     @model_validator(mode="after")
     def validate_line_bounds(self) -> "FindingDraft":
         if self.line_end < self.line_start:
-            raise ValueError(
-                f"line_end ({self.line_end}) cannot be less than line_start ({self.line_start})"
-            )
+            raise ValueError(f"line_end ({self.line_end}) cannot be less than line_start ({self.line_start})")
         return self
 
 
@@ -173,13 +163,9 @@ class Finding(FindingDraft):
             )
         )
         resolved_tool = (
-            corroborated_by_tool
-            if corroborated_by_tool is not None
-            else draft.corroborated_by_tool
+            corroborated_by_tool if corroborated_by_tool is not None else draft.corroborated_by_tool
         )
-        resolved_confidence = (
-            confidence_score if confidence_score is not None else draft.confidence_score
-        )
+        resolved_confidence = confidence_score if confidence_score is not None else draft.confidence_score
         return cls(
             category=draft.category,
             severity=draft.severity,
@@ -212,12 +198,8 @@ class ReviewSummary(BaseModel):
         le=100,
         description="Overall health score from 0 (poor) to 100 (clean)",
     )
-    executive_summary: str = Field(
-        description="High-level narrative summarizing PR changes and findings"
-    )
-    key_recommendations: list[str] = Field(
-        default_factory=list, description="Top actionable recommendations"
-    )
+    executive_summary: str = Field(description="High-level narrative summarizing PR changes and findings")
+    key_recommendations: list[str] = Field(default_factory=list, description="Top actionable recommendations")
     category_breakdown: dict[str, int] = Field(
         default_factory=dict, description="Finding counts partitioned by category"
     )

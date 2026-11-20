@@ -7,9 +7,7 @@ from pydantic import BaseModel, Field
 
 from pr_reviewer.schemas.findings import Finding, ReviewSummary
 
-ReviewStatus = Literal[
-    "pending", "analyzing", "awaiting_approval", "completed", "failed"
-]
+ReviewStatus = Literal["pending", "analyzing", "awaiting_approval", "completed", "failed"]
 ApprovalStatus = Literal["pending", "approved", "rejected", "modified"]
 SourceType = Literal["local_diff", "git_range", "github_pr"]
 

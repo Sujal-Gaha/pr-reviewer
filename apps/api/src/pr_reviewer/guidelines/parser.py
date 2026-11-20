@@ -59,11 +59,7 @@ class GuidelineParser:
         first_level = len(headings[0].group(1))
         rule_headings = headings
 
-        if (
-            len(headings) > 1
-            and first_level == 1
-            and all(len(h.group(1)) > 1 for h in headings[1:])
-        ):
+        if len(headings) > 1 and first_level == 1 and all(len(h.group(1)) > 1 for h in headings[1:]):
             # First heading is document title
             doc_title = headings[0].group(2).strip()
             if default_title == "Coding Standard":
@@ -75,16 +71,10 @@ class GuidelineParser:
         for i, heading in enumerate(rule_headings):
             heading_text = heading.group(2).strip()
             start_pos = heading.start()
-            end_pos = (
-                rule_headings[i + 1].start()
-                if i + 1 < len(rule_headings)
-                else len(raw_text)
-            )
+            end_pos = rule_headings[i + 1].start() if i + 1 < len(rule_headings) else len(raw_text)
 
             chunk_content = raw_text[start_pos:end_pos].strip()
-            category, severity = self._extract_tags(
-                f"{heading_text}\n{chunk_content}", default_category
-            )
+            category, severity = self._extract_tags(f"{heading_text}\n{chunk_content}", default_category)
             clean_title = self._clean_title(heading_text)
 
             chunks.append(
@@ -115,10 +105,7 @@ class GuidelineParser:
         else:
             # Keyword heuristics
             lower_text = text.lower()
-            if any(
-                k in lower_text
-                for k in ("vulnerability", "cve", "injection", "secret", "auth")
-            ):
+            if any(k in lower_text for k in ("vulnerability", "cve", "injection", "secret", "auth")):
                 category = FindingCategory.SECURITY
             elif any(
                 k in lower_text

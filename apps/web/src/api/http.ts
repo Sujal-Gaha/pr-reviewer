@@ -7,12 +7,7 @@ export class ApiError extends Error {
   detail: string;
   errors?: unknown[];
 
-  constructor(
-    status: number,
-    code: string,
-    detail: string,
-    errors?: unknown[],
-  ) {
+  constructor(status: number, code: string, detail: string, errors?: unknown[]) {
     super(detail);
     this.name = "ApiError";
     this.status = status;
@@ -29,32 +24,21 @@ export function toApiError(status: number, data?: unknown): ApiError {
   if (data && typeof data === "object") {
     const obj = data as Record<string, unknown>;
     const code = typeof obj.code === "string" ? obj.code : "api_error";
-    const detail =
-      typeof obj.detail === "string"
-        ? obj.detail
-        : "An unexpected error occurred";
+    const detail = typeof obj.detail === "string" ? obj.detail : "An unexpected error occurred";
     const errors = Array.isArray(obj.errors) ? obj.errors : undefined;
     return new ApiError(status, code, detail, errors);
   }
 
-  const defaultCode =
-    status === 404 ? "not_found" : status === 409 ? "conflict" : "http_error";
+  const defaultCode = status === 404 ? "not_found" : status === 409 ? "conflict" : "http_error";
   return new ApiError(status, defaultCode, `HTTP error ${status}`);
 }
 
 /**
  * Standard typed JSON fetch utility.
  */
-export async function apiFetch<T>(
-  path: string,
-  options: RequestInit = {},
-): Promise<T> {
+export async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers || {});
-  if (
-    !headers.has("Content-Type") &&
-    options.body &&
-    typeof options.body === "string"
-  ) {
+  if (!headers.has("Content-Type") && options.body && typeof options.body === "string") {
     headers.set("Content-Type", "application/json");
   }
 

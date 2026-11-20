@@ -33,9 +33,7 @@ class GitHubReviewPoster:
         """Render high-level executive summary and metrics in GitHub-flavored Markdown."""
 
         overall_risk = str(_extract_field(summary, "overall_risk", "low")).upper()
-        exec_summary = str(
-            _extract_field(summary, "executive_summary", "Review complete.")
-        )
+        exec_summary = str(_extract_field(summary, "executive_summary", "Review complete."))
         recommendations = _extract_field(summary, "key_recommendations", [])
 
         # Count breakdown by category
@@ -103,9 +101,7 @@ class GitHubReviewPoster:
         )
         return "\n".join(lines)
 
-    def format_inline_comment(
-        self, finding: Finding | FindingDraft | dict[str, Any]
-    ) -> str:
+    def format_inline_comment(self, finding: Finding | FindingDraft | dict[str, Any]) -> str:
         """Render single finding into a GitHub line-level review comment."""
         severity = str(_extract_field(finding, "severity", "info")).upper()
         title = str(_extract_field(finding, "title", "Finding"))

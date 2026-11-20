@@ -97,9 +97,7 @@ async def test_failure_invalid_model_output(
     transport = httpx.MockTransport(unparseable_handler)
     max_retries = 2
 
-    async with OllamaReviewerModel(
-        max_retries=max_retries, transport=transport
-    ) as ollama_model:
+    async with OllamaReviewerModel(max_retries=max_retries, transport=transport) as ollama_model:
         with pytest.raises(LLMOutputError) as exc_info:
             await ollama_model.review_specialist(
                 category=FindingCategory.CORRECTNESS,
@@ -145,9 +143,7 @@ async def test_failure_timeout(
 
     transport = httpx.MockTransport(timeout_handler)
 
-    async with OllamaReviewerModel(
-        timeout_seconds=0.1, transport=transport
-    ) as ollama_model:
+    async with OllamaReviewerModel(timeout_seconds=0.1, transport=transport) as ollama_model:
         with pytest.raises(LLMUnavailableError) as exc_info:
             await ollama_model.review_specialist(
                 category=FindingCategory.SECURITY,
@@ -185,9 +181,7 @@ async def test_failure_connection_refused(
     """Test that connection failure to Ollama raises LLMUnavailableError."""
 
     def connection_error_handler(request: httpx.Request) -> httpx.Response:
-        raise httpx.ConnectError(
-            "Connection refused by target machine", request=request
-        )
+        raise httpx.ConnectError("Connection refused by target machine", request=request)
 
     transport = httpx.MockTransport(connection_error_handler)
 
@@ -209,9 +203,7 @@ async def test_failure_connection_refused(
 # ---------------------------------------------------------------------------
 
 
-def test_failure_tool_failure(
-    dummy_file_diff: FileDiff, caplog: pytest.LogCaptureFixture
-) -> None:
+def test_failure_tool_failure(dummy_file_diff: FileDiff, caplog: pytest.LogCaptureFixture) -> None:
     """Test that missing or crashing linters gracefully degrade with zero unhandled exceptions."""
     import logging
     from unittest.mock import patch
@@ -240,15 +232,11 @@ def test_failure_tool_failure(
 
         with caplog.at_level(logging.WARNING):
             alerts_crash = runner.run_ruff(target_dir=Path("/tmp"), files=["dummy.py"])
-            bandit_crash = runner.run_bandit(
-                target_dir=Path("/tmp"), files=["dummy.py"]
-            )
+            bandit_crash = runner.run_bandit(target_dir=Path("/tmp"), files=["dummy.py"])
 
         assert alerts_crash == []
         assert bandit_crash == []
-        assert any(
-            "unexpected error code" in rec.message.lower() for rec in caplog.records
-        )
+        assert any("unexpected error code" in rec.message.lower() for rec in caplog.records)
 
     # 3. Test unexpected subprocess exception (e.g. PermissionError)
     caplog.clear()

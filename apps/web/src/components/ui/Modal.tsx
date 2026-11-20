@@ -22,12 +22,8 @@ export function Modal({
   const dialogRef = useRef<HTMLDivElement>(null);
   const previousActiveElement = useRef<HTMLElement | null>(null);
 
-  const titleId = useRef(
-    `modal-title-${Math.random().toString(36).substring(2, 9)}`,
-  ).current;
-  const descId = useRef(
-    `modal-desc-${Math.random().toString(36).substring(2, 9)}`,
-  ).current;
+  const titleId = useRef(`modal-title-${Math.random().toString(36).substring(2, 9)}`).current;
+  const descId = useRef(`modal-desc-${Math.random().toString(36).substring(2, 9)}`).current;
 
   useEffect(() => {
     if (isOpen) {
@@ -35,7 +31,7 @@ export function Modal({
       // Focus the modal container or first focusable element
       setTimeout(() => {
         const focusable = dialogRef.current?.querySelectorAll<HTMLElement>(
-          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
         );
         if (focusable && focusable.length > 0) {
           focusable[0]?.focus();
@@ -61,7 +57,7 @@ export function Modal({
 
       if (event.key === "Tab") {
         const focusables = dialogRef.current?.querySelectorAll<HTMLElement>(
-          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
         );
         if (!focusables || focusables.length === 0) return;
 
@@ -112,17 +108,11 @@ export function Modal({
       >
         <div className="p-6 border-b border-slate-800 flex items-start justify-between gap-4">
           <div>
-            <h2
-              id={titleId}
-              className="text-lg font-semibold text-white leading-tight"
-            >
+            <h2 id={titleId} className="text-lg font-semibold text-white leading-tight">
               {title}
             </h2>
             {description && (
-              <p
-                id={descId}
-                className="text-xs text-slate-400 mt-1 leading-normal"
-              >
+              <p id={descId} className="text-xs text-slate-400 mt-1 leading-normal">
                 {description}
               </p>
             )}
@@ -142,18 +132,12 @@ export function Modal({
               strokeWidth={2}
               aria-hidden="true"
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M6 18L18 6M6 6l12 12"
-              />
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
         </div>
 
-        <div className="p-6 max-h-[calc(85vh-120px)] overflow-y-auto">
-          {children}
-        </div>
+        <div className="p-6 max-h-[calc(85vh-120px)] overflow-y-auto">{children}</div>
       </div>
     </div>
   );

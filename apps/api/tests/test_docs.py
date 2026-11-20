@@ -28,9 +28,7 @@ def test_graph_nodes_documented_in_architecture() -> None:
         if f"`{node}`" not in arch_content and node not in arch_content:
             missing_nodes.append(node)
 
-    assert (
-        not missing_nodes
-    ), f"Graph nodes not documented in docs/architecture.md: {missing_nodes}"
+    assert not missing_nodes, f"Graph nodes not documented in docs/architecture.md: {missing_nodes}"
 
 
 def test_settings_documented_in_readme() -> None:
@@ -46,9 +44,7 @@ def test_settings_documented_in_readme() -> None:
         if env_var not in readme_content:
             missing_vars.append(env_var)
 
-    assert (
-        not missing_vars
-    ), f"Settings environment variables missing from README.md: {missing_vars}"
+    assert not missing_vars, f"Settings environment variables missing from README.md: {missing_vars}"
 
 
 def test_api_endpoints_documented() -> None:
@@ -69,12 +65,8 @@ def test_api_endpoints_documented() -> None:
         if path not in arch_content:
             missing_in_arch.append(path)
 
-    assert (
-        not missing_in_readme
-    ), f"API endpoints missing from README.md: {missing_in_readme}"
-    assert (
-        not missing_in_arch
-    ), f"API endpoints missing from architecture.md: {missing_in_arch}"
+    assert not missing_in_readme, f"API endpoints missing from README.md: {missing_in_readme}"
+    assert not missing_in_arch, f"API endpoints missing from architecture.md: {missing_in_arch}"
 
 
 def test_sse_event_types_documented_in_architecture() -> None:
@@ -83,12 +75,7 @@ def test_sse_event_types_documented_in_architecture() -> None:
     missing_events = []
 
     for event_type in ReviewEventType:
-        if (
-            f"`{event_type.value}`" not in arch_content
-            and event_type.value not in arch_content
-        ):
+        if f"`{event_type.value}`" not in arch_content and event_type.value not in arch_content:
             missing_events.append(event_type.value)
 
-    assert (
-        not missing_events
-    ), f"SSE event types missing from architecture.md: {missing_events}"
+    assert not missing_events, f"SSE event types missing from architecture.md: {missing_events}"

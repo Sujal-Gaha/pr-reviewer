@@ -83,9 +83,7 @@ describe("ReviewDashboardPage Feature Tests", () => {
     await user.click(startBtn);
 
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: "Start New Review" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Start New Review" })).toBeInTheDocument();
 
     const titleInput = screen.getByLabelText("Review Session Title");
     fireEvent.change(titleInput, { target: { value: "New Feature Review" } });
@@ -109,15 +107,13 @@ describe("ReviewDashboardPage Feature Tests", () => {
 
   it("submits a GitHub PR review via the modal", async () => {
     const user = userEvent.setup();
-    const ghCreateSpy = vi
-      .spyOn(api, "createGitHubReview")
-      .mockResolvedValueOnce({
-        id: "rev-gh-1",
-        title: "GitHub PR Review",
-        source_type: "github_pr",
-        status: "pending",
-        raw_diff_hash: "h-gh",
-      });
+    const ghCreateSpy = vi.spyOn(api, "createGitHubReview").mockResolvedValueOnce({
+      id: "rev-gh-1",
+      title: "GitHub PR Review",
+      source_type: "github_pr",
+      status: "pending",
+      raw_diff_hash: "h-gh",
+    });
 
     renderWithProviders(<ReviewDashboardPage />);
 

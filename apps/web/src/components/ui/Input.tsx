@@ -15,10 +15,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     return (
       <div className="flex flex-col gap-1.5 w-full">
         {label && (
-          <label
-            htmlFor={inputId}
-            className="text-xs font-medium text-slate-300"
-          >
+          <label htmlFor={inputId} className="text-xs font-medium text-slate-300">
             {label}
           </label>
         )}
@@ -28,9 +25,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           aria-invalid={Boolean(error)}
           aria-describedby={error ? errorId : helperText ? helperId : undefined}
           className={`w-full bg-slate-900 border rounded-lg px-3.5 py-2 text-sm text-slate-100 placeholder:text-slate-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 min-h-[38px] disabled:opacity-50 disabled:cursor-not-allowed ${
-            error
-              ? "border-rose-500 focus-visible:ring-rose-500"
-              : "border-slate-700 hover:border-slate-600"
+            error ? "border-rose-500 focus-visible:ring-rose-500" : "border-slate-700 hover:border-slate-600"
           } ${className}`}
           {...props}
         />
@@ -45,7 +40,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         ) : null}
       </div>
     );
-  },
+  }
 );
 
 Input.displayName = "Input";

@@ -19,12 +19,8 @@ describe("ReviewView Component Tests", () => {
     summary: {
       overall_risk: "critical",
       score: 55,
-      executive_summary:
-        "Major security issues detected in authentication and authorization flows.",
-      key_recommendations: [
-        "Sanitize SQL query parameters",
-        "Store secrets in environment variables",
-      ],
+      executive_summary: "Major security issues detected in authentication and authorization flows.",
+      key_recommendations: ["Sanitize SQL query parameters", "Store secrets in environment variables"],
       category_breakdown: {
         security: 1,
         correctness: 1,
@@ -76,20 +72,14 @@ describe("ReviewView Component Tests", () => {
       </Routes>,
       {
         initialEntries: ["/reviews/rev-test-123"],
-      },
+      }
     );
 
-    expect(
-      await screen.findByText("Security Hardening PR"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Security Hardening PR")).toBeInTheDocument();
     expect(screen.getByText("Score:")).toBeInTheDocument();
     expect(screen.getByText("55/100")).toBeInTheDocument();
-    expect(
-      screen.getByText(/Major security issues detected in authentication/),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("Sanitize SQL query parameters"),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Major security issues detected in authentication/)).toBeInTheDocument();
+    expect(screen.getByText("Sanitize SQL query parameters")).toBeInTheDocument();
 
     // Both findings rendered
     expect(screen.getByText("SQL Injection Vulnerability")).toBeInTheDocument();
@@ -104,21 +94,17 @@ describe("ReviewView Component Tests", () => {
       </Routes>,
       {
         initialEntries: ["/reviews/rev-test-123"],
-      },
+      }
     );
 
-    expect(
-      await screen.findByText("SQL Injection Vulnerability"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("SQL Injection Vulnerability")).toBeInTheDocument();
     expect(screen.getByText("Off-by-one in index range")).toBeInTheDocument();
 
     const severitySelect = screen.getByLabelText("Filter by Severity");
     await user.selectOptions(severitySelect, "critical");
 
     expect(screen.getByText("SQL Injection Vulnerability")).toBeInTheDocument();
-    expect(
-      screen.queryByText("Off-by-one in index range"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Off-by-one in index range")).not.toBeInTheDocument();
   });
 
   it("switches between Findings tab and Unified Diff View tab", async () => {
@@ -129,7 +115,7 @@ describe("ReviewView Component Tests", () => {
       </Routes>,
       {
         initialEntries: ["/reviews/rev-test-123"],
-      },
+      }
     );
 
     const diffTab = await screen.findByRole("tab", {

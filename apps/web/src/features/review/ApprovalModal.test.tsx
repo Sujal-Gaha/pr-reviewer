@@ -54,41 +54,23 @@ describe("ApprovalModal (DoD #3 Strict Zero-Posting)", () => {
   });
 
   it("displays strict zero-posting warning banner (DoD #3)", () => {
-    render(
-      <ApprovalModal
-        isOpen={true}
-        onClose={vi.fn()}
-        review={localDiffReview}
-      />,
-    );
+    render(<ApprovalModal isOpen={true} onClose={vi.fn()} review={localDiffReview} />);
 
+    expect(screen.getByText("Strict Zero-Posting Without Approval (DoD #3)")).toBeInTheDocument();
     expect(
-      screen.getByText("Strict Zero-Posting Without Approval (DoD #3)"),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        /External mutations, report exports, and review comment publishing to GitHub are strictly held/,
-      ),
+      screen.getByText(/External mutations, report exports, and review comment publishing to GitHub are strictly held/)
     ).toBeInTheDocument();
   });
 
   it("hides post_github checkbox for local_diff review sessions", () => {
-    render(
-      <ApprovalModal
-        isOpen={true}
-        onClose={vi.fn()}
-        review={localDiffReview}
-      />,
-    );
+    render(<ApprovalModal isOpen={true} onClose={vi.fn()} review={localDiffReview} />);
 
     expect(screen.getByText(/export_markdown/)).toBeInTheDocument();
     expect(screen.queryByText(/post_github/)).not.toBeInTheDocument();
   });
 
   it("shows post_github checkbox for github_pr reviews with default UNCHECKED", () => {
-    render(
-      <ApprovalModal isOpen={true} onClose={vi.fn()} review={githubPrReview} />,
-    );
+    render(<ApprovalModal isOpen={true} onClose={vi.fn()} review={githubPrReview} />);
 
     const ghCheckbox = screen.getByRole("checkbox", {
       name: /post_github/i,
@@ -106,18 +88,9 @@ describe("ApprovalModal (DoD #3 Strict Zero-Posting)", () => {
     const handleSuccess = vi.fn();
     const handleClose = vi.fn();
 
-    render(
-      <ApprovalModal
-        isOpen={true}
-        onClose={handleClose}
-        review={localDiffReview}
-        onSuccess={handleSuccess}
-      />,
-    );
+    render(<ApprovalModal isOpen={true} onClose={handleClose} review={localDiffReview} onSuccess={handleSuccess} />);
 
-    const feedbackInput = screen.getByLabelText(
-      /Reviewer Notes \/ Human Feedback/i,
-    );
+    const feedbackInput = screen.getByLabelText(/Reviewer Notes \/ Human Feedback/i);
     fireEvent.change(feedbackInput, {
       target: { value: "LGTM with minor nits" },
     });

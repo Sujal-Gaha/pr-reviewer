@@ -94,9 +94,7 @@ def sample_summary() -> ReviewSummary:
 
 
 def test_parse_github_target_valid_urls() -> None:
-    owner, repo, pr = parse_github_target(
-        "https://github.com/octocat/Hello-World/pull/42"
-    )
+    owner, repo, pr = parse_github_target("https://github.com/octocat/Hello-World/pull/42")
     assert (owner, repo, pr) == ("octocat", "Hello-World", 42)
 
     owner, repo, pr = parse_github_target("http://github.com/my-org/my_repo/pull/1001/")
@@ -191,9 +189,7 @@ async def test_github_client_rate_limiting() -> None:
             request=request,
         )
 
-    async with GitHubClient(
-        transport=httpx.MockTransport(handler_403_rate_limit)
-    ) as client:
+    async with GitHubClient(transport=httpx.MockTransport(handler_403_rate_limit)) as client:
         with pytest.raises(GitHubRateLimitError) as exc_info:
             await client.get_pull_request_diff("owner", "repo", 1)
         assert exc_info.value.status_code == 429
@@ -202,13 +198,9 @@ async def test_github_client_rate_limiting() -> None:
 @pytest.mark.asyncio
 async def test_github_client_unauthorized() -> None:
     def handler_401(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(
-            401, text='{"message": "Bad credentials"}', request=request
-        )
+        return httpx.Response(401, text='{"message": "Bad credentials"}', request=request)
 
-    async with GitHubClient(
-        token="invalid_token", transport=httpx.MockTransport(handler_401)
-    ) as client:
+    async with GitHubClient(token="invalid_token", transport=httpx.MockTransport(handler_401)) as client:
         with pytest.raises(GitHubAuthError) as exc_info:
             await client.get_pull_request("owner", "repo", 1)
         assert exc_info.value.status_code == 401
@@ -392,22 +384,15 @@ async def test_successful_github_post_on_explicit_approval(tmp_path: Path) -> No
     post_payloads: list[dict[str, Any]] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
-        if (
-            request.method == "GET"
-            and request.url.path == "/repos/octocat/Hello-World/pulls/42"
-        ):
-            return httpx.Response(
-                200, json={"head": {"sha": "sha_head_123"}}, request=request
-            )
+        if request.method == "GET" and request.url.path == "/repos/octocat/Hello-World/pulls/42":
+            return httpx.Response(200, json={"head": {"sha": "sha_head_123"}}, request=request)
         if request.method == "POST" and "/reviews" in request.url.path:
             body = json.loads(request.content.decode("utf-8"))
             post_payloads.append(body)
             return httpx.Response(200, json={"id": 999}, request=request)
         return httpx.Response(404, request=request)
 
-    client = GitHubClient(
-        token="ghp_test_token", transport=httpx.MockTransport(handler)
-    )
+    client = GitHubClient(token="ghp_test_token", transport=httpx.MockTransport(handler))
     poster = GitHubReviewPoster(client=client)
 
     graph = compile_reviewer_graph(
@@ -516,9 +501,7 @@ async def test_modify_action_with_post_github(tmp_path: Path) -> None:
 
     def handler(request: httpx.Request) -> httpx.Response:
         if request.method == "GET":
-            return httpx.Response(
-                200, json={"head": {"sha": "sha_mod_123"}}, request=request
-            )
+            return httpx.Response(200, json={"head": {"sha": "sha_mod_123"}}, request=request)
         if request.method == "POST":
             post_payloads.append(json.loads(request.content.decode("utf-8")))
             return httpx.Response(200, json={"id": 888}, request=request)
@@ -580,9 +563,7 @@ async def test_post_github_error_containment(tmp_path: Path) -> None:
 
     def handler(request: httpx.Request) -> httpx.Response:
         if request.method == "GET":
-            return httpx.Response(
-                200, json={"head": {"sha": "sha_fail"}}, request=request
-            )
+            return httpx.Response(200, json={"head": {"sha": "sha_fail"}}, request=request)
         # GitHub API returns 422 Unprocessable Entity
         return httpx.Response(
             422,
@@ -657,9 +638,7 @@ async def test_api_github_reviews_success(tmp_path: Path) -> None:
             request=request,
         )
 
-    gh_client = GitHubClient(
-        token="ghp_mock", transport=httpx.MockTransport(gh_handler)
-    )
+    gh_client = GitHubClient(token="ghp_mock", transport=httpx.MockTransport(gh_handler))
     settings = Settings(
         database_path=str(db_path),
         checkpoint_path=str(chk_path),
@@ -678,9 +657,7 @@ async def test_api_github_reviews_success(tmp_path: Path) -> None:
 
     async with (
         app.router.lifespan_context(app),
-        httpx.AsyncClient(
-            transport=httpx.ASGITransport(app=app), base_url="http://test"
-        ) as client,
+        httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client,
     ):
         # 1. Initiate review via full URL
         resp = await client.post(
@@ -720,17 +697,13 @@ async def test_api_github_reviews_fields_payload(tmp_path: Path) -> None:
             request=request,
         )
 
-    gh_client = GitHubClient(
-        token="ghp_mock", transport=httpx.MockTransport(gh_handler)
-    )
+    gh_client = GitHubClient(token="ghp_mock", transport=httpx.MockTransport(gh_handler))
     settings = Settings(
         database_path=str(db_path),
         checkpoint_path=str(chk_path),
         chroma_path=str(tmp_path / "test_chroma_fields"),
     )
-    guideline_store = GuidelineStore(
-        persist_directory=str(tmp_path / "test_chroma_fields")
-    )
+    guideline_store = GuidelineStore(persist_directory=str(tmp_path / "test_chroma_fields"))
     service = ReviewerService(
         settings=settings,
         db_path=db_path,
@@ -743,9 +716,7 @@ async def test_api_github_reviews_fields_payload(tmp_path: Path) -> None:
 
     async with (
         app.router.lifespan_context(app),
-        httpx.AsyncClient(
-            transport=httpx.ASGITransport(app=app), base_url="http://test"
-        ) as client,
+        httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client,
     ):
         resp = await client.post(
             "/api/github/reviews",
@@ -766,17 +737,13 @@ async def test_api_github_reviews_error_mappings(tmp_path: Path) -> None:
     def gh_handler_404(request: httpx.Request) -> httpx.Response:
         return httpx.Response(404, text="Not Found", request=request)
 
-    gh_client = GitHubClient(
-        token="ghp_mock", transport=httpx.MockTransport(gh_handler_404)
-    )
+    gh_client = GitHubClient(token="ghp_mock", transport=httpx.MockTransport(gh_handler_404))
     settings = Settings(
         database_path=str(db_path),
         checkpoint_path=str(chk_path),
         chroma_path=str(tmp_path / "test_chroma_err"),
     )
-    guideline_store = GuidelineStore(
-        persist_directory=str(tmp_path / "test_chroma_err")
-    )
+    guideline_store = GuidelineStore(persist_directory=str(tmp_path / "test_chroma_err"))
     service = ReviewerService(
         settings=settings,
         db_path=db_path,
@@ -789,9 +756,7 @@ async def test_api_github_reviews_error_mappings(tmp_path: Path) -> None:
 
     async with (
         app.router.lifespan_context(app),
-        httpx.AsyncClient(
-            transport=httpx.ASGITransport(app=app), base_url="http://test"
-        ) as client,
+        httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client,
     ):
         # Not found mapping
         resp = await client.post(

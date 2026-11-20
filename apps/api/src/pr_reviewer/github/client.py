@@ -51,9 +51,7 @@ class GitHubClient:
         self._timeout = timeout
         self._client: httpx.AsyncClient | None = None
 
-    def _get_headers(
-        self, accept: str = "application/vnd.github+json"
-    ) -> dict[str, str]:
+    def _get_headers(self, accept: str = "application/vnd.github+json") -> dict[str, str]:
         headers = {
             "Accept": accept,
             "X-GitHub-Api-Version": "2022-11-28",
@@ -99,14 +97,8 @@ class GitHubClient:
         if status == 403:
             remaining = resp.headers.get("x-ratelimit-remaining", "")
             body_text = resp.text.lower()
-            if (
-                remaining == "0"
-                or "rate limit" in body_text
-                or "secondary rate limit" in body_text
-            ):
-                raise GitHubRateLimitError(
-                    f"GitHub API rate limit exceeded on {url_path}"
-                )
+            if remaining == "0" or "rate limit" in body_text or "secondary rate limit" in body_text:
+                raise GitHubRateLimitError(f"GitHub API rate limit exceeded on {url_path}")
             raise AppError(
                 detail=f"GitHub API access forbidden (403): {resp.text}",
                 code="github_forbidden",
@@ -115,9 +107,7 @@ class GitHubClient:
 
         # 2. Authentication failure (401)
         if status == 401:
-            raise GitHubAuthError(
-                f"GitHub API authentication failed (401): {resp.text}"
-            )
+            raise GitHubAuthError(f"GitHub API authentication failed (401): {resp.text}")
 
         # 3. Resource not found (404)
         if status == 404:
@@ -130,9 +120,7 @@ class GitHubClient:
             status_code=status,
         )
 
-    async def get_pull_request(
-        self, owner: str, repo: str, pull_number: int
-    ) -> dict[str, Any]:
+    async def get_pull_request(self, owner: str, repo: str, pull_number: int) -> dict[str, Any]:
         """Fetch pull request metadata read-only."""
         client = self._ensure_client()
         headers = self._get_headers("application/vnd.github+json")
@@ -152,9 +140,7 @@ class GitHubClient:
         data: dict[str, Any] = resp.json()
         return data
 
-    async def get_pull_request_diff(
-        self, owner: str, repo: str, pull_number: int
-    ) -> str:
+    async def get_pull_request_diff(self, owner: str, repo: str, pull_number: int) -> str:
         """Fetch unified diff text for a pull request read-only."""
         client = self._ensure_client()
         headers = self._get_headers("application/vnd.github.v3.diff")

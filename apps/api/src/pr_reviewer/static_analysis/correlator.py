@@ -44,9 +44,7 @@ class FindingCorrelator:
                 if norm_finding_file != norm_alert_file:
                     continue
 
-                if not self._is_line_match(
-                    alert.line_number, finding_copy.line_start, finding_copy.line_end
-                ):
+                if not self._is_line_match(alert.line_number, finding_copy.line_start, finding_copy.line_end):
                     continue
 
                 if not self._is_category_compatible(finding_copy.category, alert):
@@ -59,9 +57,7 @@ class FindingCorrelator:
                 if alert.severity > highest_alert_sev:
                     highest_alert_sev = alert.severity
 
-                corroboration_notes.append(
-                    f"{alert.tool.capitalize()} {alert.rule_code}: {alert.message}"
-                )
+                corroboration_notes.append(f"{alert.tool.capitalize()} {alert.rule_code}: {alert.message}")
 
             if tools_matched:
                 finding_copy.corroborated_by_tool = ", ".join(tools_matched)
@@ -72,9 +68,7 @@ class FindingCorrelator:
                 corrob_tag = f"[Corroborated by {finding_copy.corroborated_by_tool}]"
                 if corrob_tag not in finding_copy.description:
                     detail_str = "; ".join(corroboration_notes[:2])
-                    finding_copy.description = (
-                        f"{finding_copy.description}\n\n{corrob_tag} {detail_str}"
-                    )
+                    finding_copy.description = f"{finding_copy.description}\n\n{corrob_tag} {detail_str}"
 
             correlated_findings.append(finding_copy)
 
@@ -90,9 +84,7 @@ class FindingCorrelator:
         max_bound = end + self.proximity_tolerance
         return min_bound <= alert_line <= max_bound
 
-    def _is_category_compatible(
-        self, category: FindingCategory, alert: StaticAnalysisAlert
-    ) -> bool:
+    def _is_category_compatible(self, category: FindingCategory, alert: StaticAnalysisAlert) -> bool:
         """Verify whether tool alert logically corresponds to finding category."""
         if alert.tool == "bandit":
             return category == FindingCategory.SECURITY

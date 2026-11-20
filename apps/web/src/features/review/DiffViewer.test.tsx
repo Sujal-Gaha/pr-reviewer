@@ -53,9 +53,7 @@ index 111..222 100644
     expect(screen.getByText(/return user\.name/)).toBeInTheDocument();
 
     // Finding anchored inline in the table
-    expect(
-      screen.getByText("Potential Null Pointer Exception"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Potential Null Pointer Exception")).toBeInTheDocument();
     expect(screen.getByText(/src\/service\.py:L11–12/)).toBeInTheDocument();
   });
 });

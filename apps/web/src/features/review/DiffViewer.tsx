@@ -78,9 +78,7 @@ export function parseUnifiedDiff(rawDiff: string): DiffFile[] {
         currentFile.hunks.push(currentHunk);
       }
 
-      const hunkMatch = line.match(
-        /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@(.*)$/,
-      );
+      const hunkMatch = line.match(/^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@(.*)$/);
       if (hunkMatch) {
         oldLine = parseInt(hunkMatch[1] ?? "1", 10);
         newLine = parseInt(hunkMatch[2] ?? "1", 10);
@@ -130,14 +128,8 @@ export function parseUnifiedDiff(rawDiff: string): DiffFile[] {
   return files;
 }
 
-export function DiffViewer({
-  diffText = "",
-  findings = [],
-  className = "",
-}: DiffViewerProps) {
-  const [collapsedFiles, setCollapsedFiles] = useState<Record<string, boolean>>(
-    {},
-  );
+export function DiffViewer({ diffText = "", findings = [], className = "" }: DiffViewerProps) {
+  const [collapsedFiles, setCollapsedFiles] = useState<Record<string, boolean>>({});
   const [showAllLines, setShowAllLines] = useState<Record<string, boolean>>({});
 
   const parsedFiles = useMemo(() => {
@@ -156,9 +148,7 @@ export function DiffViewer({
 
     return Object.entries(fileMap).map(([filename, fileFindings]) => {
       const hunks: DiffHunk[] = fileFindings.map((f) => {
-        const snippetLines = (f.code_snippet || f.suggestion || f.title).split(
-          "\n",
-        );
+        const snippetLines = (f.code_snippet || f.suggestion || f.title).split("\n");
         const start = Math.max(1, f.line_start);
         return {
           header: `@@ -${start},${snippetLines.length} +${start},${snippetLines.length} @@`,
@@ -208,9 +198,7 @@ export function DiffViewer({
 
         // Find findings for this file and track anchored finding IDs to ensure each renders once
         const fileFindings = findings.filter(
-          (f) =>
-            f.file_path === file.filename ||
-            f.file_path.endsWith(file.filename),
+          (f) => f.file_path === file.filename || f.file_path.endsWith(file.filename)
         );
         const anchoredFindingIds = new Set<string>();
 
@@ -242,28 +230,17 @@ export function DiffViewer({
                   strokeWidth={2}
                   aria-hidden="true"
                 >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M19 9l-7 7-7-7"
-                  />
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
                 </svg>
-                <span className="font-mono text-xs font-bold text-slate-100 truncate">
-                  {file.filename}
-                </span>
-                <span className="text-[11px] font-mono text-emerald-400">
-                  +{file.additions}
-                </span>
-                <span className="text-[11px] font-mono text-rose-400">
-                  -{file.deletions}
-                </span>
+                <span className="font-mono text-xs font-bold text-slate-100 truncate">{file.filename}</span>
+                <span className="text-[11px] font-mono text-emerald-400">+{file.additions}</span>
+                <span className="text-[11px] font-mono text-rose-400">-{file.deletions}</span>
               </div>
 
               <div className="flex items-center gap-2">
                 {fileFindings.length > 0 && (
                   <span className="text-xs bg-rose-950/80 text-rose-300 border border-rose-500/40 px-2 py-0.5 rounded-full font-semibold">
-                    {fileFindings.length}{" "}
-                    {fileFindings.length === 1 ? "Finding" : "Findings"}
+                    {fileFindings.length} {fileFindings.length === 1 ? "Finding" : "Findings"}
                   </span>
                 )}
               </div>
@@ -298,14 +275,10 @@ export function DiffViewer({
                             const isDel = line.type === "del";
 
                             // DoD #1: Match inline findings directly to the start line coordinate (anchor once)
-                            const targetLine =
-                              line.newLineNumber ?? line.oldLineNumber;
+                            const targetLine = line.newLineNumber ?? line.oldLineNumber;
                             const lineFindings = fileFindings.filter((f) => {
-                              const fId =
-                                f.id ||
-                                `${f.file_path}-${f.line_start}-${f.title}`;
-                              if (!targetLine || anchoredFindingIds.has(fId))
-                                return false;
+                              const fId = f.id || `${f.file_path}-${f.line_start}-${f.title}`;
+                              if (!targetLine || anchoredFindingIds.has(fId)) return false;
                               if (targetLine === f.line_start) {
                                 anchoredFindingIds.add(fId);
                                 return true;
@@ -352,17 +325,10 @@ export function DiffViewer({
                                 {/* DoD #1: Inline Anchored Findings directly below referenced lines */}
                                 {lineFindings.length > 0 && (
                                   <tr>
-                                    <td
-                                      colSpan={3}
-                                      className="p-3 bg-slate-900/90 border-y border-slate-800"
-                                    >
+                                    <td colSpan={3} className="p-3 bg-slate-900/90 border-y border-slate-800">
                                       <div className="space-y-2">
                                         {lineFindings.map((finding, idx) => (
-                                          <FindingCard
-                                            key={finding.id || idx}
-                                            finding={finding}
-                                            isInline={true}
-                                          />
+                                          <FindingCard key={finding.id || idx} finding={finding} isInline={true} />
                                         ))}
                                       </div>
                                     </td>

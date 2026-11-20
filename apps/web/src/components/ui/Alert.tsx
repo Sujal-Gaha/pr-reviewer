@@ -5,13 +5,7 @@ export interface AlertProps extends React.HTMLAttributes<HTMLDivElement> {
   title?: string;
 }
 
-export function Alert({
-  variant = "info",
-  title,
-  className = "",
-  children,
-  ...props
-}: AlertProps) {
+export function Alert({ variant = "info", title, className = "", children, ...props }: AlertProps) {
   const variantStyles = {
     info: "bg-sky-950/50 border-sky-500/40 text-sky-200",
     success: "bg-emerald-950/50 border-emerald-500/40 text-emerald-200",
@@ -25,11 +19,7 @@ export function Alert({
       className={`border rounded-lg p-4 text-sm flex flex-col gap-1 ${variantStyles} ${className}`}
       {...props}
     >
-      {title && (
-        <h4 className="font-semibold text-sm leading-tight text-white">
-          {title}
-        </h4>
-      )}
+      {title && <h4 className="font-semibold text-sm leading-tight text-white">{title}</h4>}
       <div className="leading-relaxed">{children}</div>
     </div>
   );

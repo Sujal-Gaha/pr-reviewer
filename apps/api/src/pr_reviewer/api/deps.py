@@ -22,9 +22,7 @@ def get_current_settings(request: Request) -> Settings:
     if hasattr(request.app.state, "settings"):
         settings: Settings = request.app.state.settings
         return settings
-    if hasattr(request.app.state, "service") and hasattr(
-        request.app.state.service, "settings"
-    ):
+    if hasattr(request.app.state, "service") and hasattr(request.app.state.service, "settings"):
         service_settings: Settings = request.app.state.service.settings
         return service_settings
     return get_settings()
@@ -67,9 +65,7 @@ async def get_guideline_repository(
 
 def get_guideline_store(request: Request) -> GuidelineStore:
     """Provide GuidelineStore from service or application state."""
-    if hasattr(request.app.state, "service") and hasattr(
-        request.app.state.service, "guideline_store"
-    ):
+    if hasattr(request.app.state, "service") and hasattr(request.app.state.service, "guideline_store"):
         store: GuidelineStore = request.app.state.service.guideline_store
         return store
     if hasattr(request.app.state, "guideline_store"):

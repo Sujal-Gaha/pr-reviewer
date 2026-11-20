@@ -64,11 +64,7 @@ class ErrorEvent(BaseReviewEvent):
 
 
 ReviewStreamEvent = Annotated[
-    NodeStartEvent
-    | FindingDiscoveredEvent
-    | AwaitingApprovalEvent
-    | CompletedEvent
-    | ErrorEvent,
+    NodeStartEvent | FindingDiscoveredEvent | AwaitingApprovalEvent | CompletedEvent | ErrorEvent,
     Field(discriminator="event"),
 ]
 

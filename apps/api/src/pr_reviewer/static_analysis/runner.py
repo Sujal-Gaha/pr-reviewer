@@ -50,9 +50,7 @@ class StaticAnalysisRunner:
         """Check if bandit is available on PATH or configured."""
         return bool(self.bandit_bin and os.path.exists(self.bandit_bin))
 
-    def run_ruff(
-        self, target_dir: Path, files: list[str] | None = None
-    ) -> list[StaticAnalysisAlert]:
+    def run_ruff(self, target_dir: Path, files: list[str] | None = None) -> list[StaticAnalysisAlert]:
         """Execute Ruff linter in JSON format and parse alerts."""
         if not self.has_ruff():
             logger.warning("Static analysis tool 'ruff' not found on PATH; skipping.")
@@ -125,9 +123,7 @@ class StaticAnalysisRunner:
             logger.warning("Failed to execute or parse Ruff output: %s; skipping.", exc)
             return []
 
-    def run_bandit(
-        self, target_dir: Path, files: list[str] | None = None
-    ) -> list[StaticAnalysisAlert]:
+    def run_bandit(self, target_dir: Path, files: list[str] | None = None) -> list[StaticAnalysisAlert]:
         """Execute Bandit security scanner in JSON format and parse alerts."""
         if not self.has_bandit():
             logger.warning("Static analysis tool 'bandit' not found on PATH; skipping.")
@@ -195,9 +191,7 @@ class StaticAnalysisRunner:
             )
             return []
         except Exception as exc:
-            logger.warning(
-                "Failed to execute or parse Bandit output: %s; skipping.", exc
-            )
+            logger.warning("Failed to execute or parse Bandit output: %s; skipping.", exc)
             return []
 
     def analyze(
@@ -209,9 +203,7 @@ class StaticAnalysisRunner:
         """Run available static analysis tools against repository or standalone staging."""
         # Filter python files only
         py_files = [
-            f
-            for f in file_diffs
-            if f.filename.endswith(".py") and not f.is_binary and f.status != "deleted"
+            f for f in file_diffs if f.filename.endswith(".py") and not f.is_binary and f.status != "deleted"
         ]
         if not py_files:
             return []
@@ -239,9 +231,7 @@ class StaticAnalysisRunner:
             alerts.extend(self.run_bandit(temp_path, staged_files))
             return alerts
 
-    def _stage_standalone_files(
-        self, temp_dir: Path, file_diffs: list[FileDiff]
-    ) -> list[str]:
+    def _stage_standalone_files(self, temp_dir: Path, file_diffs: list[FileDiff]) -> list[str]:
         """Reconstruct changed files into temporary directory with newline padding."""
         staged: list[str] = []
 

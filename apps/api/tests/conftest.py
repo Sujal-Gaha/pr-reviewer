@@ -28,9 +28,7 @@ def fake_service(test_settings: Settings) -> ReviewerService:
 
 
 @pytest.fixture
-def client(
-    fake_service: ReviewerService, test_settings: Settings
-) -> Generator[TestClient]:
+def client(fake_service: ReviewerService, test_settings: Settings) -> Generator[TestClient]:
     app = create_app(service=fake_service, settings=test_settings)
     with TestClient(app) as test_client:
         yield test_client

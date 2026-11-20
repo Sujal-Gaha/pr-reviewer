@@ -9,9 +9,7 @@ GITHUB_PR_URL_REGEX = re.compile(
     r"(?:https?://)?github\.com/(?P<owner>[^/]+)/(?P<repo>[^/]+)/pull/(?P<pull_number>\d+)",
     re.IGNORECASE,
 )
-GITHUB_SHORT_TARGET_REGEX = re.compile(
-    r"^(?P<owner>[^/#\s]+)/(?P<repo>[^/#\s]+)#(?P<pull_number>\d+)$"
-)
+GITHUB_SHORT_TARGET_REGEX = re.compile(r"^(?P<owner>[^/#\s]+)/(?P<repo>[^/#\s]+)#(?P<pull_number>\d+)$")
 
 
 def parse_github_target(target: str) -> tuple[str, str, int]:
@@ -45,13 +43,9 @@ def parse_github_target(target: str) -> tuple[str, str, int]:
 class GitHubReviewCreate(BaseModel):
     """Payload to initiate a review from a GitHub Pull Request."""
 
-    owner: str | None = Field(
-        default=None, description="Repository owner or organization"
-    )
+    owner: str | None = Field(default=None, description="Repository owner or organization")
     repo: str | None = Field(default=None, description="Repository name")
-    pull_number: int | None = Field(
-        default=None, ge=1, description="Pull request number"
-    )
+    pull_number: int | None = Field(default=None, ge=1, description="Pull request number")
     pr_url: str | None = Field(
         default=None,
         description="Full GitHub PR URL (e.g. 'https://github.com/owner/repo/pull/123') or short reference ('owner/repo#123')",
@@ -73,9 +67,7 @@ class GitHubReviewCreate(BaseModel):
         if self.owner and self.repo and self.pull_number:
             return self
 
-        raise ValueError(
-            "Either 'pr_url' or all of ('owner', 'repo', and 'pull_number') must be provided."
-        )
+        raise ValueError("Either 'pr_url' or all of ('owner', 'repo', and 'pull_number') must be provided.")
 
     def resolve_target(self) -> tuple[str, str, int]:
         """Resolve (owner, repo, pull_number) from payload fields."""

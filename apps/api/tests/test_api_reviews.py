@@ -49,9 +49,7 @@ async def api_client(tmp_path: Path) -> AsyncIterator[httpx.AsyncClient]:
 
     async with (
         app.router.lifespan_context(app),
-        httpx.AsyncClient(
-            transport=httpx.ASGITransport(app=app), base_url="http://test"
-        ) as client,
+        httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client,
     ):
         yield client
 
@@ -67,9 +65,7 @@ async def test_health_endpoint(api_client: httpx.AsyncClient) -> None:
     assert "model" in data
 
 
-async def test_full_review_lifecycle(
-    api_client: httpx.AsyncClient, clean_diff: str
-) -> None:
+async def test_full_review_lifecycle(api_client: httpx.AsyncClient, clean_diff: str) -> None:
     """Full review lifecycle: create review, await approval gate, advance with approval, complete."""
     # 1. Initiate review via POST /api/reviews
     payload = {"raw_diff": clean_diff, "title": "Add feature clean"}
@@ -100,9 +96,7 @@ async def test_full_review_lifecycle(
         "approved_actions": ["export_markdown"],
         "feedback": "LGTM",
     }
-    adv_res = await api_client.post(
-        f"/api/reviews/{review_id}/advance", json=advance_cmd
-    )
+    adv_res = await api_client.post(f"/api/reviews/{review_id}/advance", json=advance_cmd)
     assert adv_res.status_code == 200
     completed = adv_res.json()
     assert completed["status"] == "completed"
@@ -113,9 +107,7 @@ async def test_full_review_lifecycle(
     assert final_res.json()["status"] == "completed"
 
 
-async def test_stream_review_events(
-    api_client: httpx.AsyncClient, clean_diff: str
-) -> None:
+async def test_stream_review_events(api_client: httpx.AsyncClient, clean_diff: str) -> None:
     """GET /api/reviews/{id}/stream streams node progress and findings as Server-Sent Events."""
     # 1. Create review
     create_res = await api_client.post(
@@ -137,11 +129,7 @@ async def test_stream_review_events(
     assert "text/event-stream" in stream_res.headers.get("content-type", "")
 
     lines = stream_res.text.splitlines()
-    event_names = [
-        line.removeprefix("event: ").strip()
-        for line in lines
-        if line.startswith("event:")
-    ]
+    event_names = [line.removeprefix("event: ").strip() for line in lines if line.startswith("event:")]
 
     assert "node_start" in event_names
     assert "awaiting_approval" in event_names
@@ -149,9 +137,7 @@ async def test_stream_review_events(
 
 async def test_list_reviews(api_client: httpx.AsyncClient, clean_diff: str) -> None:
     """GET /api/reviews returns collection of recent reviews."""
-    post_res = await api_client.post(
-        "/api/reviews", json={"raw_diff": clean_diff, "title": "List PR"}
-    )
+    post_res = await api_client.post("/api/reviews", json={"raw_diff": clean_diff, "title": "List PR"})
     review_id = post_res.json()["id"]
 
     list_res = await api_client.get("/api/reviews")
@@ -175,13 +161,9 @@ async def test_per_review_concurrency_lock_409(tmp_path: Path, clean_diff: str) 
 
     async with (
         app.router.lifespan_context(app),
-        httpx.AsyncClient(
-            transport=httpx.ASGITransport(app=app), base_url="http://test"
-        ) as client,
+        httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client,
     ):
-        create_res = await client.post(
-            "/api/reviews", json={"raw_diff": clean_diff, "title": "Lock Test"}
-        )
+        create_res = await client.post("/api/reviews", json={"raw_diff": clean_diff, "title": "Lock Test"})
         review_id = create_res.json()["id"]
 
         # Wait for awaiting_approval
@@ -227,13 +209,9 @@ async def test_validation_error_envelope_422(api_client: httpx.AsyncClient) -> N
     assert "detail" in data
 
 
-async def test_advance_when_not_awaiting_approval_400(
-    api_client: httpx.AsyncClient, clean_diff: str
-) -> None:
+async def test_advance_when_not_awaiting_approval_400(api_client: httpx.AsyncClient, clean_diff: str) -> None:
     """Advancing a review that is not in awaiting_approval returns 400 Bad Request."""
-    create_res = await api_client.post(
-        "/api/reviews", json={"raw_diff": clean_diff, "title": "State Test"}
-    )
+    create_res = await api_client.post("/api/reviews", json={"raw_diff": clean_diff, "title": "State Test"})
     review_id = create_res.json()["id"]
 
     # Wait for completion lifecycle
@@ -244,24 +222,18 @@ async def test_advance_when_not_awaiting_approval_400(
         await asyncio.sleep(0.05)
 
     # First advance -> completes
-    adv_res = await api_client.post(
-        f"/api/reviews/{review_id}/advance", json={"action": "approve"}
-    )
+    adv_res = await api_client.post(f"/api/reviews/{review_id}/advance", json={"action": "approve"})
     assert adv_res.status_code == 200
 
     # Second advance on completed review -> 400 invalid_state
-    invalid_adv = await api_client.post(
-        f"/api/reviews/{review_id}/advance", json={"action": "approve"}
-    )
+    invalid_adv = await api_client.post(f"/api/reviews/{review_id}/advance", json={"action": "approve"})
     assert invalid_adv.status_code == 400
     assert invalid_adv.json()["code"] == "invalid_state"
 
 
 async def test_empty_diff_review(api_client: httpx.AsyncClient) -> None:
     """Empty diff routes straight to completion without requiring human gate approval."""
-    create_res = await api_client.post(
-        "/api/reviews", json={"raw_diff": "", "title": "Empty Diff PR"}
-    )
+    create_res = await api_client.post("/api/reviews", json={"raw_diff": "", "title": "Empty Diff PR"})
     assert create_res.status_code == 201
     review_id = create_res.json()["id"]
 
@@ -280,9 +252,7 @@ async def test_sqlite_referential_integrity(tmp_path: Path) -> None:
     """SQLite foreign keys (PRAGMA foreign_keys = ON) enforce cascade deletion."""
     db_path = str(tmp_path / "test_fk.db")
     async with get_db_connection(db_path) as conn:
-        schema_sql = (
-            Path(__file__).parent.parent / "src/pr_reviewer/db/schema.sql"
-        ).read_text()
+        schema_sql = (Path(__file__).parent.parent / "src/pr_reviewer/db/schema.sql").read_text()
         await conn.executescript(schema_sql)
 
         repo = ReviewRepository(conn)

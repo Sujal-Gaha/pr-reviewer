@@ -2,11 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
 import { api } from "../../api/client";
-import type {
-  FindingCategory,
-  ReviewView as ReviewViewType,
-  Severity,
-} from "../../api/types";
+import type { FindingCategory, ReviewView as ReviewViewType, Severity } from "../../api/types";
 import { useReviewStream } from "../../api/useReviewStream";
 import { Alert } from "../../components/ui/Alert";
 import { Badge } from "../../components/ui/Badge";
@@ -24,9 +20,7 @@ export function ReviewView() {
   const { id } = useParams<{ id: string }>();
   const [activeTab, setActiveTab] = useState<"findings" | "diff">("findings");
   const [severityFilter, setSeverityFilter] = useState<Severity | "all">("all");
-  const [categoryFilter, setCategoryFilter] = useState<FindingCategory | "all">(
-    "all",
-  );
+  const [categoryFilter, setCategoryFilter] = useState<FindingCategory | "all">("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [isApprovalModalOpen, setIsApprovalModalOpen] = useState(false);
 
@@ -54,10 +48,8 @@ export function ReviewView() {
 
   const filteredFindings = useMemo(() => {
     return allFindings.filter((f) => {
-      if (severityFilter !== "all" && f.severity !== severityFilter)
-        return false;
-      if (categoryFilter !== "all" && f.category !== categoryFilter)
-        return false;
+      if (severityFilter !== "all" && f.severity !== severityFilter) return false;
+      if (categoryFilter !== "all" && f.category !== categoryFilter) return false;
       if (searchQuery.trim()) {
         const query = searchQuery.toLowerCase();
         const matchTitle = f.title.toLowerCase().includes(query);
@@ -83,12 +75,9 @@ export function ReviewView() {
     return (
       <Card className="my-8">
         <CardContent className="py-12 text-center">
-          <h3 className="text-base font-semibold text-rose-300">
-            Review session not found
-          </h3>
+          <h3 className="text-base font-semibold text-rose-300">Review session not found</h3>
           <p className="text-xs text-slate-400 mt-1 mb-4">
-            The requested review session may not exist or the API server is
-            unavailable.
+            The requested review session may not exist or the API server is unavailable.
           </p>
           <div className="flex items-center justify-center gap-3">
             <Link to="/">
@@ -114,30 +103,17 @@ export function ReviewView() {
       <div className="bg-slate-900/60 border border-slate-800/90 rounded-2xl p-5 shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1.5 min-w-0">
           <div className="flex items-center gap-2 text-xs text-slate-400">
-            <Link
-              to="/"
-              className="hover:text-emerald-400 transition font-medium"
-            >
+            <Link to="/" className="hover:text-emerald-400 transition font-medium">
               ← Reviews
             </Link>
             <span>/</span>
-            <span className="font-mono text-slate-300">
-              {review.id.slice(0, 8)}
-            </span>
+            <span className="font-mono text-slate-300">{review.id.slice(0, 8)}</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="text-xl font-bold text-white tracking-tight truncate max-w-xl">
-              {review.title}
-            </h2>
-            <Badge variant={review.status}>
-              {review.status.replace("_", " ")}
-            </Badge>
-            {review.risk_score && (
-              <Badge variant={review.risk_score as Severity}>
-                Risk: {review.risk_score}
-              </Badge>
-            )}
+            <h2 className="text-xl font-bold text-white tracking-tight truncate max-w-xl">{review.title}</h2>
+            <Badge variant={review.status}>{review.status.replace("_", " ")}</Badge>
+            {review.risk_score && <Badge variant={review.risk_score as Severity}>Risk: {review.risk_score}</Badge>}
           </div>
         </div>
 
@@ -166,11 +142,7 @@ export function ReviewView() {
             </Button>
           )}
 
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setIsApprovalModalOpen(true)}
-          >
+          <Button variant="outline" size="sm" onClick={() => setIsApprovalModalOpen(true)}>
             Gate Status
           </Button>
         </div>
@@ -185,8 +157,7 @@ export function ReviewView() {
 
       {isFailed && (
         <Alert variant="destructive" title="Review Execution Failed">
-          Analysis encountered a fatal error during graph execution. Check
-          terminal logs for detailed stacktrace.
+          Analysis encountered a fatal error during graph execution. Check terminal logs for detailed stacktrace.
         </Alert>
       )}
 
@@ -198,11 +169,7 @@ export function ReviewView() {
       />
 
       {/* Executive Summary Card */}
-      <SummaryCard
-        summary={review.summary}
-        summaryMarkdown={review.summary_markdown}
-        riskScore={review.risk_score}
-      />
+      <SummaryCard summary={review.summary} summaryMarkdown={review.summary_markdown} riskScore={review.risk_score} />
 
       {/* Workspace Tabs & Filter Toolbar */}
       <div className="space-y-4">
@@ -230,9 +197,7 @@ export function ReviewView() {
               <select
                 aria-label="Filter by Severity"
                 value={severityFilter}
-                onChange={(e) =>
-                  setSeverityFilter(e.target.value as Severity | "all")
-                }
+                onChange={(e) => setSeverityFilter(e.target.value as Severity | "all")}
                 className="bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-lg px-2.5 py-1.5 min-h-[36px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
               >
                 <option value="all">All Severities</option>
@@ -247,9 +212,7 @@ export function ReviewView() {
               <select
                 aria-label="Filter by Category"
                 value={categoryFilter}
-                onChange={(e) =>
-                  setCategoryFilter(e.target.value as FindingCategory | "all")
-                }
+                onChange={(e) => setCategoryFilter(e.target.value as FindingCategory | "all")}
                 className="bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-lg px-2.5 py-1.5 min-h-[36px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
               >
                 <option value="all">All Categories</option>

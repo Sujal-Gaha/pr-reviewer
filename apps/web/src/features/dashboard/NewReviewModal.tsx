@@ -66,8 +66,7 @@ export function NewReviewModal({ isOpen, onClose }: NewReviewModalProps) {
       onClose();
       navigate(`/reviews/${result.id}`);
     } catch (err: unknown) {
-      const msg =
-        err instanceof Error ? err.message : "Failed to create review session";
+      const msg = err instanceof Error ? err.message : "Failed to create review session";
       setErrorMessage(msg);
     } finally {
       setIsSubmitting(false);
@@ -91,9 +90,7 @@ export function NewReviewModal({ isOpen, onClose }: NewReviewModalProps) {
           };
 
       if (!prUrl.trim() && (!owner.trim() || !repo.trim() || !pullNumber)) {
-        setErrorMessage(
-          "Please provide either a full PR URL or Owner, Repo, and PR Number.",
-        );
+        setErrorMessage("Please provide either a full PR URL or Owner, Repo, and PR Number.");
         setIsSubmitting(false);
         return;
       }
@@ -102,8 +99,7 @@ export function NewReviewModal({ isOpen, onClose }: NewReviewModalProps) {
       onClose();
       navigate(`/reviews/${result.id}`);
     } catch (err: unknown) {
-      const msg =
-        err instanceof Error ? err.message : "Failed to ingest GitHub PR";
+      const msg = err instanceof Error ? err.message : "Failed to ingest GitHub PR";
       setErrorMessage(msg);
     } finally {
       setIsSubmitting(false);
@@ -150,20 +146,12 @@ export function NewReviewModal({ isOpen, onClose }: NewReviewModalProps) {
 
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label
-                  htmlFor="raw-diff-input"
-                  className="text-xs font-medium text-slate-300"
-                >
+                <label htmlFor="raw-diff-input" className="text-xs font-medium text-slate-300">
                   Unified Diff Content
                 </label>
                 <label className="text-xs text-emerald-400 hover:text-emerald-300 cursor-pointer font-medium focus-within:ring-2 focus-within:ring-emerald-500 rounded px-1">
                   Upload .diff / .patch file
-                  <input
-                    type="file"
-                    accept=".diff,.patch,text/plain"
-                    className="sr-only"
-                    onChange={handleFileUpload}
-                  />
+                  <input type="file" accept=".diff,.patch,text/plain" className="sr-only" onChange={handleFileUpload} />
                 </label>
               </div>
               <Textarea
@@ -175,17 +163,12 @@ export function NewReviewModal({ isOpen, onClose }: NewReviewModalProps) {
                 required
               />
               <p className="text-[11px] text-slate-400 mt-1">
-                Any API keys, passwords, or cloud credentials will be scrubbed
-                automatically with [REDACTED_SECRET].
+                Any API keys, passwords, or cloud credentials will be scrubbed automatically with [REDACTED_SECRET].
               </p>
             </div>
 
             <div className="pt-2 flex justify-end gap-3">
-              <Button
-                variant="outline"
-                onClick={onClose}
-                disabled={isSubmitting}
-              >
+              <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
                 Cancel
               </Button>
               <Button type="submit" variant="primary" isLoading={isSubmitting}>
@@ -224,38 +207,24 @@ export function NewReviewModal({ isOpen, onClose }: NewReviewModalProps) {
                 onChange={(e) => setOwner(e.target.value)}
                 placeholder="facebook"
               />
-              <Input
-                label="Repository"
-                value={repo}
-                onChange={(e) => setRepo(e.target.value)}
-                placeholder="react"
-              />
+              <Input label="Repository" value={repo} onChange={(e) => setRepo(e.target.value)} placeholder="react" />
               <Input
                 label="PR Number"
                 type="number"
                 min={1}
                 value={pullNumber}
-                onChange={(e) =>
-                  setPullNumber(
-                    e.target.value ? parseInt(e.target.value, 10) : "",
-                  )
-                }
+                onChange={(e) => setPullNumber(e.target.value ? parseInt(e.target.value, 10) : "")}
                 placeholder="1024"
               />
             </div>
 
             <Alert variant="info">
-              The pull request is fetched <strong>read-only</strong>. No
-              comments will ever be posted to GitHub without explicit human
-              approval at the gate (Strict Zero-Posting Barrier).
+              The pull request is fetched <strong>read-only</strong>. No comments will ever be posted to GitHub without
+              explicit human approval at the gate (Strict Zero-Posting Barrier).
             </Alert>
 
             <div className="pt-2 flex justify-end gap-3">
-              <Button
-                variant="outline"
-                onClick={onClose}
-                disabled={isSubmitting}
-              >
+              <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
                 Cancel
               </Button>
               <Button type="submit" variant="primary" isLoading={isSubmitting}>

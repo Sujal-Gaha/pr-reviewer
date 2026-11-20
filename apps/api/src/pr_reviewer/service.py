@@ -69,13 +69,9 @@ class ReviewerService:
     ) -> None:
         self.settings = settings or get_settings()
         self.db_path = resolve_db_path(db_path or self.settings.database_path)
-        self.checkpoint_path = resolve_db_path(
-            checkpoint_path or self.settings.checkpoint_path
-        )
+        self.checkpoint_path = resolve_db_path(checkpoint_path or self.settings.checkpoint_path)
         self.clock = clock or get_clock()
-        self.guideline_store = guideline_store or GuidelineStore(
-            persist_directory=self.settings.chroma_path
-        )
+        self.guideline_store = guideline_store or GuidelineStore(persist_directory=self.settings.chroma_path)
         self.github_client = github_client
         self.github_poster = github_poster
 
@@ -117,9 +113,7 @@ class ReviewerService:
             self.github_poster = GitHubReviewPoster(client=self.github_client)
 
         if self.checkpointer is None:
-            self._checkpointer_ctx = AsyncSqliteSaver.from_conn_string(
-                self.checkpoint_path
-            )
+            self._checkpointer_ctx = AsyncSqliteSaver.from_conn_string(self.checkpoint_path)
             self.checkpointer = await self._checkpointer_ctx.__aenter__()
 
         setup_fn = getattr(self.checkpointer, "setup", None)
@@ -160,9 +154,7 @@ class ReviewerService:
         """Acquire per-review lock. If currently held, immediately raise 409 Conflict."""
         lock = self._get_or_create_lock(review_id)
         if lock.locked():
-            raise ReviewConflictError(
-                f"Review session {review_id} is currently processing another operation"
-            )
+            raise ReviewConflictError(f"Review session {review_id} is currently processing another operation")
         async with lock:
             yield
 
@@ -227,9 +219,7 @@ class ReviewerService:
 
         return review_view
 
-    async def create_and_start_github_review(
-        self, payload: GitHubReviewCreate
-    ) -> ReviewView:
+    async def create_and_start_github_review(self, payload: GitHubReviewCreate) -> ReviewView:
         """Initiate review from GitHub PR: fetch metadata & diff, persist, and run background analysis."""
         if self.github_client is None:
             await self.initialize()
@@ -238,17 +228,11 @@ class ReviewerService:
         owner, repo, pull_number = payload.resolve_target()
 
         # 1. Fetch metadata and diff read-only from GitHub API
-        pr_metadata = await self.github_client.get_pull_request(
-            owner, repo, pull_number
-        )
-        raw_diff = await self.github_client.get_pull_request_diff(
-            owner, repo, pull_number
-        )
+        pr_metadata = await self.github_client.get_pull_request(owner, repo, pull_number)
+        raw_diff = await self.github_client.get_pull_request_diff(owner, repo, pull_number)
 
         pr_title = pr_metadata.get("title") or f"PR #{pull_number}: {owner}/{repo}"
-        html_url = pr_metadata.get(
-            "html_url", f"https://github.com/{owner}/{repo}/pull/{pull_number}"
-        )
+        html_url = pr_metadata.get("html_url", f"https://github.com/{owner}/{repo}/pull/{pull_number}")
 
         # 2. Delegate to create_and_start_review with source_type="github_pr"
         review_create = ReviewCreate(
@@ -303,26 +287,19 @@ class ReviewerService:
                 }
 
                 # Stream updates through graph nodes
-                async for chunk in self.graph.astream(
-                    input_state, config=config, stream_mode="updates"
-                ):
+                async for chunk in self.graph.astream(input_state, config=config, stream_mode="updates"):
                     for node_name, node_output in chunk.items():
                         self._emit_event(
                             review_id,
                             NodeStartEvent(review_id=review_id, node=node_name),
                         )
                         # Emit discovered findings once validated and deduplicated
-                        if (
-                            node_name == "deduplicate_and_rank"
-                            and "deduplicated_findings" in node_output
-                        ):
+                        if node_name == "deduplicate_and_rank" and "deduplicated_findings" in node_output:
                             for f_raw in node_output["deduplicated_findings"]:
                                 draft = FindingDraft.model_validate(f_raw)
                                 self._emit_event(
                                     review_id,
-                                    FindingDiscoveredEvent(
-                                        review_id=review_id, finding=draft
-                                    ),
+                                    FindingDiscoveredEvent(review_id=review_id, finding=draft),
                                 )
 
                 # Inspect execution state post-stream
@@ -332,18 +309,10 @@ class ReviewerService:
                 if state_snapshot.next == ("human_approval_gate",):
                     raw_summary = values.get("review_summary", {})
                     raw_findings = values.get("deduplicated_findings", [])
-                    summary_obj = (
-                        ReviewSummary.model_validate(raw_summary)
-                        if raw_summary
-                        else None
-                    )
-                    summary_json = (
-                        summary_obj.model_dump_json() if summary_obj else None
-                    )
+                    summary_obj = ReviewSummary.model_validate(raw_summary) if raw_summary else None
+                    summary_json = summary_obj.model_dump_json() if summary_obj else None
                     risk_score = summary_obj.overall_risk if summary_obj else None
-                    summary_markdown = (
-                        summary_obj.executive_summary if summary_obj else ""
-                    )
+                    summary_markdown = summary_obj.executive_summary if summary_obj else ""
 
                     findings: list[Finding] = []
                     for f_raw in raw_findings:
@@ -372,18 +341,10 @@ class ReviewerService:
                 elif not state_snapshot.next:
                     # Completed execution (empty or binary diff path)
                     raw_summary = values.get("review_summary", {})
-                    summary_obj = (
-                        ReviewSummary.model_validate(raw_summary)
-                        if raw_summary
-                        else None
-                    )
-                    summary_json = (
-                        summary_obj.model_dump_json() if summary_obj else None
-                    )
+                    summary_obj = ReviewSummary.model_validate(raw_summary) if raw_summary else None
+                    summary_json = summary_obj.model_dump_json() if summary_obj else None
                     risk_score = summary_obj.overall_risk if summary_obj else None
-                    summary_markdown = (
-                        summary_obj.executive_summary if summary_obj else ""
-                    )
+                    summary_markdown = summary_obj.executive_summary if summary_obj else ""
 
                     async with get_db_connection(self.db_path) as conn:
                         repo = ReviewRepository(conn, self.clock)
@@ -417,9 +378,7 @@ class ReviewerService:
                 ErrorEvent(review_id=review_id, detail=str(exc), code="review_failed"),
             )
 
-    async def advance_review(
-        self, review_id: str, command: ReviewAdvanceCommand
-    ) -> ReviewView:
+    async def advance_review(self, review_id: str, command: ReviewAdvanceCommand) -> ReviewView:
         """Resume execution from human approval gate and run through to completion."""
         async with self._acquire_lock(review_id):
             if self.graph is None:
@@ -471,9 +430,7 @@ class ReviewerService:
             values = state_snapshot.values
             raw_summary = values.get("review_summary", {})
             raw_findings = values.get("deduplicated_findings", [])
-            summary_obj = (
-                ReviewSummary.model_validate(raw_summary) if raw_summary else None
-            )
+            summary_obj = ReviewSummary.model_validate(raw_summary) if raw_summary else None
             summary_json = summary_obj.model_dump_json() if summary_obj else None
             risk_score = summary_obj.overall_risk if summary_obj else None
             summary_markdown = summary_obj.executive_summary if summary_obj else ""
@@ -543,25 +500,19 @@ class ReviewerService:
                 last_event = event
 
             # If review is already in terminal or approval state, close the stream
-            if auto_close and isinstance(
-                last_event, (AwaitingApprovalEvent, CompletedEvent, ErrorEvent)
-            ):
+            if auto_close and isinstance(last_event, (AwaitingApprovalEvent, CompletedEvent, ErrorEvent)):
                 return
 
             # Listen for subsequent live events
             while True:
                 try:
-                    raw_event: ReviewStreamEvent | None = await asyncio.wait_for(
-                        queue.get(), timeout=30.0
-                    )
+                    raw_event: ReviewStreamEvent | None = await asyncio.wait_for(queue.get(), timeout=30.0)
                 except TimeoutError:
                     break
                 if raw_event is None:
                     break
                 yield raw_event
-                if auto_close and isinstance(
-                    raw_event, (AwaitingApprovalEvent, CompletedEvent, ErrorEvent)
-                ):
+                if auto_close and isinstance(raw_event, (AwaitingApprovalEvent, CompletedEvent, ErrorEvent)):
                     break
         finally:
             if review_id in self._subscribers:

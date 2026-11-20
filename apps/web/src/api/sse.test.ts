@@ -45,9 +45,7 @@ describe("connectReviewStream SSE Reader", () => {
     expect(eventsReceived).toHaveLength(2);
     expect(eventsReceived[0]?.event).toBe("node_start");
     expect((eventsReceived[0] as { node?: string })?.node).toBe("ingest_diff");
-    expect((eventsReceived[1] as { node?: string })?.node).toBe(
-      "parse_and_redact",
-    );
+    expect((eventsReceived[1] as { node?: string })?.node).toBe("parse_and_redact");
   });
 
   it("ignores heartbeat comment lines (: ping)", async () => {
@@ -83,9 +81,7 @@ describe("connectReviewStream SSE Reader", () => {
     unsubscribe();
 
     expect(eventsReceived).toHaveLength(1);
-    expect((eventsReceived[0] as { node?: string })?.node).toBe(
-      "retrieve_guidelines",
-    );
+    expect((eventsReceived[0] as { node?: string })?.node).toBe("retrieve_guidelines");
   });
 
   it("dispatches finding_discovered and terminates on completed event", async () => {

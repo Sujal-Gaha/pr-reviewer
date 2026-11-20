@@ -25,12 +25,8 @@ export function Layout({ children }: LayoutProps) {
             PR
           </div>
           <div>
-            <h1 className="text-base font-semibold leading-none tracking-tight text-white">
-              AI Pull Request Reviewer
-            </h1>
-            <p className="text-xs text-slate-400 mt-1">
-              Parallel specialist review engine with human approval barrier
-            </p>
+            <h1 className="text-base font-semibold leading-none tracking-tight text-white">AI Pull Request Reviewer</h1>
+            <p className="text-xs text-slate-400 mt-1">Parallel specialist review engine with human approval barrier</p>
           </div>
         </div>
 
@@ -66,16 +62,12 @@ export function Layout({ children }: LayoutProps) {
         </nav>
       </header>
 
-      <main
-        id="main"
-        className="flex-1 max-w-6xl w-full mx-auto p-6 flex flex-col"
-      >
+      <main id="main" className="flex-1 max-w-6xl w-full mx-auto p-6 flex flex-col">
         {children}
       </main>
 
       <footer className="border-t border-slate-900 bg-slate-950 py-4 px-6 text-center text-xs text-slate-400">
-        AI Pull Request Reviewer · Parallel Specialist Graph with Checkpointed
-        Human Gate
+        AI Pull Request Reviewer · Parallel Specialist Graph with Checkpointed Human Gate
       </footer>
     </div>
   );

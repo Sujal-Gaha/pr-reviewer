@@ -15,11 +15,7 @@ function safeUrlTransform(url: string): string {
       return trimmed;
     }
     const parsed = new URL(trimmed);
-    if (
-      parsed.protocol === "http:" ||
-      parsed.protocol === "https:" ||
-      parsed.protocol === "mailto:"
-    ) {
+    if (parsed.protocol === "http:" || parsed.protocol === "https:" || parsed.protocol === "mailto:") {
       return trimmed;
     }
   } catch {
@@ -41,12 +37,7 @@ function renderTextWithRedactedBadge(text: string): React.ReactNode {
     if (idx < parts.length - 1) {
       return [
         part,
-        <Badge
-          key={`redacted-${idx}`}
-          variant="critical"
-          size="sm"
-          className="mx-1 font-mono"
-        >
+        <Badge key={`redacted-${idx}`} variant="critical" size="sm" className="mx-1 font-mono">
           [REDACTED_SECRET]
         </Badge>,
       ];
@@ -57,9 +48,7 @@ function renderTextWithRedactedBadge(text: string): React.ReactNode {
 
 export function Markdown({ content, className = "" }: MarkdownProps) {
   return (
-    <div
-      className={`prose prose-invert max-w-none text-sm text-slate-200 leading-relaxed ${className}`}
-    >
+    <div className={`prose prose-invert max-w-none text-sm text-slate-200 leading-relaxed ${className}`}>
       <ReactMarkdown
         skipHtml={true}
         remarkPlugins={[remarkGfm]}
@@ -80,9 +69,7 @@ export function Markdown({ content, className = "" }: MarkdownProps) {
             return (
               <p className="mb-3 last:mb-0">
                 {React.Children.map(children, (child) =>
-                  typeof child === "string"
-                    ? renderTextWithRedactedBadge(child)
-                    : child,
+                  typeof child === "string" ? renderTextWithRedactedBadge(child) : child
                 )}
               </p>
             );
@@ -91,18 +78,13 @@ export function Markdown({ content, className = "" }: MarkdownProps) {
             return (
               <li className="my-1">
                 {React.Children.map(children, (child) =>
-                  typeof child === "string"
-                    ? renderTextWithRedactedBadge(child)
-                    : child,
+                  typeof child === "string" ? renderTextWithRedactedBadge(child) : child
                 )}
               </li>
             );
           },
           code: ({ className: codeClass, children, ...props }) => {
-            const isInline =
-              !codeClass &&
-              typeof children === "string" &&
-              !children.includes("\n");
+            const isInline = !codeClass && typeof children === "string" && !children.includes("\n");
             if (isInline) {
               return (
                 <code
@@ -126,9 +108,7 @@ export function Markdown({ content, className = "" }: MarkdownProps) {
           ),
           table: ({ children }) => (
             <div className="overflow-x-auto my-3 border border-slate-800 rounded-lg">
-              <table className="w-full text-left text-xs border-collapse">
-                {children}
-              </table>
+              <table className="w-full text-left text-xs border-collapse">{children}</table>
             </div>
           ),
           th: ({ children }) => (
@@ -136,11 +116,7 @@ export function Markdown({ content, className = "" }: MarkdownProps) {
               {children}
             </th>
           ),
-          td: ({ children }) => (
-            <td className="border-b border-slate-800/60 px-3 py-2 text-slate-300">
-              {children}
-            </td>
-          ),
+          td: ({ children }) => <td className="border-b border-slate-800/60 px-3 py-2 text-slate-300">{children}</td>,
           blockquote: ({ children }) => (
             <blockquote className="border-l-4 border-emerald-500/60 bg-emerald-950/20 px-4 py-2 my-2 rounded-r text-slate-300 italic text-xs">
               {children}

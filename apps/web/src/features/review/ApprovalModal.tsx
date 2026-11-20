@@ -13,27 +13,19 @@ export interface ApprovalModalProps {
   onSuccess?: (updated: ReviewView) => void;
 }
 
-export function ApprovalModal({
-  isOpen,
-  onClose,
-  review,
-  onSuccess,
-}: ApprovalModalProps) {
-  const [decision, setDecision] = useState<"approve" | "reject" | "modify">(
-    "approve",
-  );
+export function ApprovalModal({ isOpen, onClose, review, onSuccess }: ApprovalModalProps) {
+  const [decision, setDecision] = useState<"approve" | "reject" | "modify">("approve");
   const [exportMarkdown, setExportMarkdown] = useState(true);
   const [postGithub, setPostGithub] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [modifiedSummaryText, setModifiedSummaryText] = useState(
-    review.summary?.executive_summary || review.summary_markdown || "",
+    review.summary?.executive_summary || review.summary_markdown || ""
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const isGitHubReview = review.source_type === "github_pr";
-  const nonDismissedFindingsCount =
-    review.findings?.filter((f) => f.status !== "dismissed").length ?? 0;
+  const nonDismissedFindingsCount = review.findings?.filter((f) => f.status !== "dismissed").length ?? 0;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -86,13 +78,9 @@ export function ApprovalModal({
     >
       <form onSubmit={handleSubmit} className="space-y-5">
         {/* Strict Zero-Posting Warning Banner (DoD #3) */}
-        <Alert
-          variant="warning"
-          title="Strict Zero-Posting Without Approval (DoD #3)"
-        >
-          External mutations, report exports, and review comment publishing to
-          GitHub are strictly held until you explicitly authorize this decision.
-          No actions are executed without human consent.
+        <Alert variant="warning" title="Strict Zero-Posting Without Approval (DoD #3)">
+          External mutations, report exports, and review comment publishing to GitHub are strictly held until you
+          explicitly authorize this decision. No actions are executed without human consent.
         </Alert>
 
         {errorMessage && (
@@ -103,9 +91,7 @@ export function ApprovalModal({
 
         {/* Decision Selection */}
         <fieldset className="space-y-2">
-          <legend className="text-xs font-semibold text-slate-300 uppercase tracking-wider">
-            Review Decision
-          </legend>
+          <legend className="text-xs font-semibold text-slate-300 uppercase tracking-wider">Review Decision</legend>
           <div className="grid grid-cols-3 gap-2.5">
             <button
               type="button"
@@ -116,12 +102,8 @@ export function ApprovalModal({
                   : "bg-slate-900 border-slate-800 text-slate-300 hover:bg-slate-800/60"
               }`}
             >
-              <span className="block text-sm font-semibold text-emerald-400">
-                Approve
-              </span>
-              <span className="block text-[11px] text-slate-400 mt-0.5">
-                Publish approved actions
-              </span>
+              <span className="block text-sm font-semibold text-emerald-400">Approve</span>
+              <span className="block text-[11px] text-slate-400 mt-0.5">Publish approved actions</span>
             </button>
 
             <button
@@ -133,12 +115,8 @@ export function ApprovalModal({
                   : "bg-slate-900 border-slate-800 text-slate-300 hover:bg-slate-800/60"
               }`}
             >
-              <span className="block text-sm font-semibold text-sky-400">
-                Modify
-              </span>
-              <span className="block text-[11px] text-slate-400 mt-0.5">
-                Edit summary before posting
-              </span>
+              <span className="block text-sm font-semibold text-sky-400">Modify</span>
+              <span className="block text-[11px] text-slate-400 mt-0.5">Edit summary before posting</span>
             </button>
 
             <button
@@ -150,12 +128,8 @@ export function ApprovalModal({
                   : "bg-slate-900 border-slate-800 text-slate-300 hover:bg-slate-800/60"
               }`}
             >
-              <span className="block text-sm font-semibold text-rose-400">
-                Reject
-              </span>
-              <span className="block text-[11px] text-slate-400 mt-0.5">
-                Halt without external actions
-              </span>
+              <span className="block text-sm font-semibold text-rose-400">Reject</span>
+              <span className="block text-[11px] text-slate-400 mt-0.5">Halt without external actions</span>
             </button>
           </div>
         </fieldset>
@@ -179,8 +153,7 @@ export function ApprovalModal({
                     export_markdown (Export Markdown Report to Disk)
                   </span>
                   <p className="text-[11px] text-slate-400 leading-normal">
-                    Writes structured markdown analysis and findings summary to
-                    the local data directory.
+                    Writes structured markdown analysis and findings summary to the local data directory.
                   </p>
                 </div>
               </label>
@@ -198,8 +171,7 @@ export function ApprovalModal({
                       post_github (Publish Review Comments to GitHub PR)
                     </span>
                     <p className="text-[11px] text-slate-400 leading-normal">
-                      Publishes line-level review comments for{" "}
-                      <strong>{nonDismissedFindingsCount}</strong> active
+                      Publishes line-level review comments for <strong>{nonDismissedFindingsCount}</strong> active
                       findings to GitHub via the GitHub REST API.
                     </p>
                   </div>
@@ -234,11 +206,7 @@ export function ApprovalModal({
           <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
             Cancel
           </Button>
-          <Button
-            type="submit"
-            variant={decision === "reject" ? "destructive" : "primary"}
-            isLoading={isSubmitting}
-          >
+          <Button type="submit" variant={decision === "reject" ? "destructive" : "primary"} isLoading={isSubmitting}>
             Confirm Decision & Resume Pipeline
           </Button>
         </div>

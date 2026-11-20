@@ -59,17 +59,13 @@ class ReviewerNodes:
     ) -> None:
         self.default_model = model or FakeReviewerModel()
         self.diff_parser = UnifiedDiffParser(max_size_kb=max_diff_size_kb, redact=True)
-        self.validator = LocationValidator(
-            clamp_to_intervals=True, reclassify_context=True
-        )
+        self.validator = LocationValidator(clamp_to_intervals=True, reclassify_context=True)
         self.guideline_store = guideline_store or GuidelineStore()
         self.static_analysis_runner = static_analysis_runner or StaticAnalysisRunner()
         self.finding_correlator = finding_correlator or FindingCorrelator()
         self.github_client = github_client
         self.github_poster = github_poster or (
-            GitHubReviewPoster(client=self.github_client)
-            if self.github_client
-            else GitHubReviewPoster()
+            GitHubReviewPoster(client=self.github_client) if self.github_client else GitHubReviewPoster()
         )
 
     def _get_model(self, config: RunnableConfig | None) -> ReviewerModel:
@@ -82,18 +78,14 @@ class ReviewerNodes:
                 return store
         return self.guideline_store
 
-    def _get_static_analysis_runner(
-        self, config: RunnableConfig | None
-    ) -> StaticAnalysisRunner:
+    def _get_static_analysis_runner(self, config: RunnableConfig | None) -> StaticAnalysisRunner:
         if config:
             runner = config.get("configurable", {}).get("static_analysis_runner")
             if runner is not None and isinstance(runner, StaticAnalysisRunner):
                 return runner
         return self.static_analysis_runner
 
-    def _get_finding_correlator(
-        self, config: RunnableConfig | None
-    ) -> FindingCorrelator:
+    def _get_finding_correlator(self, config: RunnableConfig | None) -> FindingCorrelator:
         if config:
             correlator = config.get("configurable", {}).get("finding_correlator")
             if correlator is not None and isinstance(correlator, FindingCorrelator):
@@ -114,9 +106,7 @@ class ReviewerNodes:
                 return poster
         return self.github_poster
 
-    async def ingest_diff(
-        self, state: ReviewerState, config: RunnableConfig | None = None
-    ) -> dict[str, Any]:
+    async def ingest_diff(self, state: ReviewerState, config: RunnableConfig | None = None) -> dict[str, Any]:
         """Parse raw diff text into serialized FileDiff structures using Phase 1 parser.
 
         If source_type == 'github_pr' and raw_diff is not yet populated, fetches diff from GitHub.
@@ -130,13 +120,9 @@ class ReviewerNodes:
             if client is not None:
                 try:
                     owner, repo, pull_number = parse_github_target(repo_path_or_url)
-                    raw_diff = await client.get_pull_request_diff(
-                        owner, repo, pull_number
-                    )
+                    raw_diff = await client.get_pull_request_diff(owner, repo, pull_number)
                 except Exception as exc:
-                    logger.exception(
-                        "Failed to fetch GitHub PR diff in ingest_diff: %s", exc
-                    )
+                    logger.exception("Failed to fetch GitHub PR diff in ingest_diff: %s", exc)
                     return {
                         "parsed_files": [],
                         "raw_diff": "",
@@ -169,9 +155,7 @@ class ReviewerNodes:
         """Validate parsed files; routes to empty_diff_report or specialist fan-out."""
         return {}
 
-    def should_route_diff(
-        self, state: ReviewerState
-    ) -> Literal["empty_diff_report", "retrieve_guidelines"]:
+    def should_route_diff(self, state: ReviewerState) -> Literal["empty_diff_report", "retrieve_guidelines"]:
         """Conditional routing: checks if diff is empty or binary-only."""
         parsed_files = state.get("parsed_files", [])
         if not parsed_files:
@@ -190,17 +174,13 @@ class ReviewerNodes:
             if err
             else "No inspectable code changes found in diff (empty or binary changes only)."
         )
-        overall_risk: Literal["low", "medium", "high", "critical"] = (
-            "high" if err else "low"
-        )
+        overall_risk: Literal["low", "medium", "high", "critical"] = "high" if err else "low"
         summary = ReviewSummary(
             overall_risk=overall_risk,
             score=0 if err else 100,
             executive_summary=exec_summary,
             key_recommendations=(
-                [f"Fix ingestion error: {err.get('detail', err.get('message'))}"]
-                if err
-                else []
+                [f"Fix ingestion error: {err.get('detail', err.get('message'))}"] if err else []
             ),
             category_breakdown={
                 FindingCategory.CORRECTNESS.value: 0,
@@ -272,9 +252,7 @@ class ReviewerNodes:
         self, state: ReviewerState, config: RunnableConfig | None = None
     ) -> dict[str, Any]:
         """Parallel specialist node for code quality, naming, complexity, and typing."""
-        return await self._run_specialist(
-            FindingCategory.MAINTAINABILITY, state, config
-        )
+        return await self._run_specialist(FindingCategory.MAINTAINABILITY, state, config)
 
     async def _run_specialist(
         self,
@@ -284,16 +262,11 @@ class ReviewerNodes:
     ) -> dict[str, Any]:
         model = self._get_model(config)
         raw_files = state.get("parsed_files", [])
-        file_diffs = [
-            FileDiff.model_validate(f)
-            for f in raw_files
-            if not f.get("is_binary", False)
-        ]
+        file_diffs = [FileDiff.model_validate(f) for f in raw_files if not f.get("is_binary", False)]
 
         raw_guidelines = state.get("guidelines", [])
         guidelines_text = [
-            g.get("content", str(g)) if isinstance(g, dict) else str(g)
-            for g in raw_guidelines
+            g.get("content", str(g)) if isinstance(g, dict) else str(g) for g in raw_guidelines
         ]
 
         context = ReviewContext(
@@ -342,17 +315,11 @@ class ReviewerNodes:
         correlator = self._get_finding_correlator(config)
 
         raw_files = state.get("parsed_files", [])
-        file_diffs = [
-            FileDiff.model_validate(f)
-            for f in raw_files
-            if not f.get("is_binary", False)
-        ]
+        file_diffs = [FileDiff.model_validate(f) for f in raw_files if not f.get("is_binary", False)]
         repo_path = state.get("repo_path_or_url", "")
         raw_diff = state.get("raw_diff", "")
 
-        alerts = runner.analyze(
-            file_diffs=file_diffs, repo_path=repo_path, raw_diff=raw_diff
-        )
+        alerts = runner.analyze(file_diffs=file_diffs, repo_path=repo_path, raw_diff=raw_diff)
 
         raw_deduped = state.get("deduplicated_findings", [])
         drafts = [FindingDraft.model_validate(d) for d in raw_deduped]
@@ -365,9 +332,7 @@ class ReviewerNodes:
 
         return {
             "static_analysis_alerts": existing_alerts,
-            "deduplicated_findings": [
-                f.model_dump(mode="json") for f in correlated_findings
-            ],
+            "deduplicated_findings": [f.model_dump(mode="json") for f in correlated_findings],
         }
 
     async def synthesize_report(
@@ -380,8 +345,7 @@ class ReviewerNodes:
 
         raw_guidelines = state.get("guidelines", [])
         guidelines_text = [
-            g.get("content", str(g)) if isinstance(g, dict) else str(g)
-            for g in raw_guidelines
+            g.get("content", str(g)) if isinstance(g, dict) else str(g) for g in raw_guidelines
         ]
 
         context = ReviewContext(
@@ -405,9 +369,7 @@ class ReviewerNodes:
         resumed_data = interrupt(interrupt_payload)
 
         # Normalize resumed payload
-        approval_status: Literal["pending", "approved", "rejected", "modified"] = (
-            "approved"
-        )
+        approval_status: Literal["pending", "approved", "rejected", "modified"] = "approved"
         approved_actions: list[str] = ["export_markdown"]
 
         if isinstance(resumed_data, ReviewAdvanceCommand):
@@ -419,9 +381,7 @@ class ReviewerNodes:
             approval_status = action_map.get(resumed_data.action, "approved")  # type: ignore[assignment]
             approved_actions = resumed_data.approved_actions
         elif isinstance(resumed_data, dict):
-            raw_action = resumed_data.get(
-                "action", resumed_data.get("status", "approved")
-            )
+            raw_action = resumed_data.get("action", resumed_data.get("status", "approved"))
             if raw_action in ("approved", "approve"):
                 approval_status = "approved"
             elif raw_action in ("rejected", "reject"):
@@ -448,10 +408,7 @@ class ReviewerNodes:
             "approval_status": approval_status,
             "approved_actions": approved_actions,
         }
-        if (
-            isinstance(resumed_data, ReviewAdvanceCommand)
-            and resumed_data.modified_summary
-        ):
+        if isinstance(resumed_data, ReviewAdvanceCommand) and resumed_data.modified_summary:
             out_state["modified_summary"] = resumed_data.modified_summary
         elif isinstance(resumed_data, dict) and resumed_data.get("modified_summary"):
             out_state["modified_summary"] = resumed_data["modified_summary"]
@@ -514,9 +471,7 @@ class ReviewerNodes:
                         )
                         results.append(post_res)
                     except AppError as exc:
-                        logger.warning(
-                            "GitHub review post returned AppError: %s", exc.detail
-                        )
+                        logger.warning("GitHub review post returned AppError: %s", exc.detail)
                         results.append(
                             {
                                 "action": "post_github",
@@ -526,9 +481,7 @@ class ReviewerNodes:
                             }
                         )
                     except Exception as exc:
-                        logger.exception(
-                            "Unexpected error while posting GitHub review: %s", exc
-                        )
+                        logger.exception("Unexpected error while posting GitHub review: %s", exc)
                         results.append(
                             {
                                 "action": "post_github",

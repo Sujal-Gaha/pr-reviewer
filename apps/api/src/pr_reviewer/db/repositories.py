@@ -153,9 +153,7 @@ class ReviewRepository:
             parsed_summary = None
             if row["summary_json"]:
                 try:
-                    parsed_summary = ReviewSummary.model_validate_json(
-                        row["summary_json"]
-                    )
+                    parsed_summary = ReviewSummary.model_validate_json(row["summary_json"])
                 except Exception:
                     parsed_summary = None
 
@@ -213,9 +211,7 @@ class ReviewRepository:
 
         records = []
         for f in files:
-            file_status = (
-                f.status if f.status in ("added", "modified", "deleted") else "modified"
-            )
+            file_status = f.status if f.status in ("added", "modified", "deleted") else "modified"
             file_id = str(uuid.uuid4())
             patch_summary = f"{len(f.hunks)} hunks, +{f.additions}/-{f.deletions}"
             records.append(
@@ -268,26 +264,14 @@ class FindingRepository:
 
         records = []
         for f in findings:
-            created_at_iso = (
-                f.created_at.isoformat()
-                if f.created_at
-                else self.clock.now().isoformat()
-            )
+            created_at_iso = f.created_at.isoformat() if f.created_at else self.clock.now().isoformat()
             records.append(
                 (
                     f.id,
                     review_id,
                     f.file_id,
-                    (
-                        f.category.value
-                        if isinstance(f.category, FindingCategory)
-                        else str(f.category)
-                    ),
-                    (
-                        f.severity.value
-                        if isinstance(f.severity, Severity)
-                        else str(f.severity)
-                    ),
+                    (f.category.value if isinstance(f.category, FindingCategory) else str(f.category)),
+                    (f.severity.value if isinstance(f.severity, Severity) else str(f.severity)),
                     f.file_path,
                     f.line_start,
                     f.line_end,
@@ -357,9 +341,7 @@ class FindingRepository:
         findings.sort(key=lambda f: f.severity.rank, reverse=True)
         return findings
 
-    async def update_finding_status(
-        self, finding_id: str, status: FindingStatus
-    ) -> None:
+    async def update_finding_status(self, finding_id: str, status: FindingStatus) -> None:
         """Update finding status (open, accepted, dismissed)."""
         await self.conn.execute(
             "UPDATE findings SET status = ? WHERE id = ?",

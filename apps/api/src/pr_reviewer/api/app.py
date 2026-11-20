@@ -28,9 +28,7 @@ def create_app(
     """Create and configure FastAPI application instance with lifespan and error handlers."""
     app_settings = settings or get_settings()
     effective_settings = (
-        service.settings
-        if service is not None and hasattr(service, "settings")
-        else app_settings
+        service.settings if service is not None and hasattr(service, "settings") else app_settings
     )
 
     @asynccontextmanager
@@ -75,9 +73,7 @@ def create_app(
         )
 
     @app.exception_handler(RequestValidationError)
-    async def validation_error_handler(
-        _request: Request, exc: RequestValidationError
-    ) -> JSONResponse:
+    async def validation_error_handler(_request: Request, exc: RequestValidationError) -> JSONResponse:
         return JSONResponse(
             status_code=422,
             content={

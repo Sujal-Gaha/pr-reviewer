@@ -9,11 +9,7 @@ export interface FindingCardProps {
   isInline?: boolean;
 }
 
-export function FindingCard({
-  finding,
-  className = "",
-  isInline = false,
-}: FindingCardProps) {
+export function FindingCard({ finding, className = "", isInline = false }: FindingCardProps) {
   const [isExpanded, setIsExpanded] = useState(!isInline);
 
   const lineRangeStr =
@@ -58,11 +54,7 @@ export function FindingCard({
             </Badge>
 
             {finding.corroborated_by_tool && (
-              <Badge
-                variant="neutral"
-                size="sm"
-                className="bg-emerald-950/80 text-emerald-300 border-emerald-500/40"
-              >
+              <Badge variant="neutral" size="sm" className="bg-emerald-950/80 text-emerald-300 border-emerald-500/40">
                 Verified: {finding.corroborated_by_tool}
               </Badge>
             )}
@@ -75,9 +67,7 @@ export function FindingCard({
           <div className="flex items-center gap-2 text-xs text-slate-400">
             <span>Confidence: {confidencePct}%</span>
             <span className="text-slate-600">|</span>
-            <span className="text-[11px] font-semibold uppercase">
-              {finding.status}
-            </span>
+            <span className="text-[11px] font-semibold uppercase">{finding.status}</span>
             <svg
               className={`w-4 h-4 text-slate-400 transition-transform ${isExpanded ? "rotate-180" : ""}`}
               fill="none"
@@ -86,18 +76,12 @@ export function FindingCard({
               strokeWidth={2}
               aria-hidden="true"
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M19 9l-7 7-7-7"
-              />
+              <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
             </svg>
           </div>
         </div>
 
-        <h4 className="text-sm font-semibold text-white leading-tight mt-1">
-          {finding.title}
-        </h4>
+        <h4 className="text-sm font-semibold text-white leading-tight mt-1">{finding.title}</h4>
       </div>
 
       {isExpanded && (
@@ -131,11 +115,7 @@ export function FindingCard({
                   strokeWidth={2}
                   aria-hidden="true"
                 >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M13 10V3L4 14h7v7l9-11h-7z"
-                  />
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
                 </svg>
                 Actionable Suggestion / Remediation
               </h5>

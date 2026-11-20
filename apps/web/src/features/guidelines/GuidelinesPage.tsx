@@ -6,12 +6,7 @@ import { Markdown } from "../../components/Markdown";
 import { Alert } from "../../components/ui/Alert";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardTitle,
-} from "../../components/ui/Card";
+import { Card, CardContent, CardDescription, CardTitle } from "../../components/ui/Card";
 import { Input } from "../../components/ui/Input";
 import { Modal } from "../../components/ui/Modal";
 import { Textarea } from "../../components/ui/Textarea";
@@ -19,8 +14,7 @@ import { Textarea } from "../../components/ui/Textarea";
 export function GuidelinesPage() {
   const queryClient = useQueryClient();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [inspectGuideline, setInspectGuideline] =
-    useState<GuidelineView | null>(null);
+  const [inspectGuideline, setInspectGuideline] = useState<GuidelineView | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
   // Form state
@@ -39,11 +33,8 @@ export function GuidelinesPage() {
   });
 
   const createMutation = useMutation({
-    mutationFn: (payload: {
-      title: string;
-      category: FindingCategory;
-      content: string;
-    }) => api.createGuideline(payload),
+    mutationFn: (payload: { title: string; category: FindingCategory; content: string }) =>
+      api.createGuideline(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["guidelines"] });
       setIsAddModalOpen(false);
@@ -52,9 +43,7 @@ export function GuidelinesPage() {
       setFormError(null);
     },
     onError: (err: unknown) => {
-      setFormError(
-        err instanceof Error ? err.message : "Failed to ingest guideline",
-      );
+      setFormError(err instanceof Error ? err.message : "Failed to ingest guideline");
     },
   });
 
@@ -101,12 +90,9 @@ export function GuidelinesPage() {
     <div className="space-y-6 flex-1 flex flex-col">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-white tracking-tight">
-            Coding Guidelines
-          </h2>
+          <h2 className="text-xl font-bold text-white tracking-tight">Coding Guidelines</h2>
           <p className="text-xs text-slate-400 mt-1">
-            Manage repository coding standards and style rules embedded into
-            ChromaDB for specialist guidance.
+            Manage repository coding standards and style rules embedded into ChromaDB for specialist guidance.
           </p>
         </div>
 
@@ -119,11 +105,7 @@ export function GuidelinesPage() {
             strokeWidth={2}
             aria-hidden="true"
           >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M12 4v16m8-8H4"
-            />
+            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
           </svg>
           Add Guideline
         </Button>
@@ -132,18 +114,13 @@ export function GuidelinesPage() {
       {isLoading ? (
         <div className="space-y-3 animate-pulse">
           {[1, 2, 3].map((i) => (
-            <div
-              key={i}
-              className="h-20 bg-slate-900/60 border border-slate-800 rounded-xl"
-            />
+            <div key={i} className="h-20 bg-slate-900/60 border border-slate-800 rounded-xl" />
           ))}
         </div>
       ) : isError ? (
         <Card>
           <CardContent className="text-center py-8">
-            <p className="text-sm text-rose-300">
-              Failed to load guidelines from server.
-            </p>
+            <p className="text-sm text-rose-300">Failed to load guidelines from server.</p>
           </CardContent>
         </Card>
       ) : !guidelines || guidelines.length === 0 ? (
@@ -164,13 +141,10 @@ export function GuidelinesPage() {
               />
             </svg>
           </div>
-          <CardTitle className="text-base text-slate-200">
-            No Guidelines Registered
-          </CardTitle>
+          <CardTitle className="text-base text-slate-200">No Guidelines Registered</CardTitle>
           <CardDescription className="max-w-md mt-1 mb-5">
-            Add team coding standards or architectural guidelines. They will be
-            parsed into rule chunks and indexed for semantic retrieval during
-            code reviews.
+            Add team coding standards or architectural guidelines. They will be parsed into rule chunks and indexed for
+            semantic retrieval during code reviews.
           </CardDescription>
           <Button variant="primary" onClick={() => setIsAddModalOpen(true)}>
             Upload Guideline
@@ -190,38 +164,25 @@ export function GuidelinesPage() {
                 <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="space-y-1.5 flex-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h4 className="text-base font-semibold text-white truncate">
-                        {g.title}
-                      </h4>
+                      <h4 className="text-base font-semibold text-white truncate">{g.title}</h4>
                       <Badge variant={g.category}>{g.category}</Badge>
                       <span className="text-xs font-mono text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-500/40">
-                        {g.chunk_count}{" "}
-                        {g.chunk_count === 1 ? "Rule Chunk" : "Rule Chunks"}
+                        {g.chunk_count} {g.chunk_count === 1 ? "Rule Chunk" : "Rule Chunks"}
                       </span>
                     </div>
 
                     <div className="flex items-center gap-2 text-xs text-slate-400">
                       <span>Indexed: {dateStr}</span>
                       <span>•</span>
-                      <span className="font-mono text-slate-400 truncate max-w-sm">
-                        ID: {g.id}
-                      </span>
+                      <span className="font-mono text-slate-400 truncate max-w-sm">ID: {g.id}</span>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-2 self-end sm:self-center">
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => setInspectGuideline(g)}
-                    >
+                    <Button variant="secondary" size="sm" onClick={() => setInspectGuideline(g)}>
                       Inspect Chunks
                     </Button>
-                    <Button
-                      variant="destructive"
-                      size="sm"
-                      onClick={() => setDeleteId(g.id)}
-                    >
+                    <Button variant="destructive" size="sm" onClick={() => setDeleteId(g.id)}>
                       Delete
                     </Button>
                   </div>
@@ -257,10 +218,7 @@ export function GuidelinesPage() {
           />
 
           <div>
-            <label
-              htmlFor="guideline-category"
-              className="text-xs font-medium text-slate-300 block mb-1.5"
-            >
+            <label htmlFor="guideline-category" className="text-xs font-medium text-slate-300 block mb-1.5">
               Primary Specialty Category
             </label>
             <select
@@ -279,12 +237,7 @@ export function GuidelinesPage() {
             <div className="flex items-center justify-end mb-1">
               <label className="text-xs text-emerald-400 hover:text-emerald-300 cursor-pointer font-medium focus-within:ring-2 focus-within:ring-emerald-500 rounded px-1">
                 Upload .md file
-                <input
-                  type="file"
-                  accept=".md,.txt,text/markdown"
-                  className="sr-only"
-                  onChange={handleFileUpload}
-                />
+                <input type="file" accept=".md,.txt,text/markdown" className="sr-only" onChange={handleFileUpload} />
               </label>
             </div>
             <Textarea
@@ -299,18 +252,10 @@ export function GuidelinesPage() {
           </div>
 
           <div className="pt-2 flex justify-end gap-3">
-            <Button
-              variant="outline"
-              onClick={() => setIsAddModalOpen(false)}
-              disabled={createMutation.isPending}
-            >
+            <Button variant="outline" onClick={() => setIsAddModalOpen(false)} disabled={createMutation.isPending}>
               Cancel
             </Button>
-            <Button
-              type="submit"
-              variant="primary"
-              isLoading={createMutation.isPending}
-            >
+            <Button type="submit" variant="primary" isLoading={createMutation.isPending}>
               Ingest & Index
             </Button>
           </div>
@@ -332,10 +277,7 @@ export function GuidelinesPage() {
             </div>
 
             <div className="flex justify-end">
-              <Button
-                variant="secondary"
-                onClick={() => setInspectGuideline(null)}
-              >
+              <Button variant="secondary" onClick={() => setInspectGuideline(null)}>
                 Close
               </Button>
             </div>
@@ -354,11 +296,7 @@ export function GuidelinesPage() {
           isLoading={deleteMutation.isPending}
         >
           <div className="flex justify-end gap-3 pt-3">
-            <Button
-              variant="outline"
-              onClick={() => setDeleteId(null)}
-              disabled={deleteMutation.isPending}
-            >
+            <Button variant="outline" onClick={() => setDeleteId(null)} disabled={deleteMutation.isPending}>
               Cancel
             </Button>
             <Button

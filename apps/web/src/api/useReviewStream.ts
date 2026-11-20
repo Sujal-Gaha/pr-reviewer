@@ -16,9 +16,7 @@ export interface ReviewStreamState {
  * Custom React hook consuming SSE events for a review and
  * dynamically synchronizing with TanStack Query.
  */
-export function useReviewStream(
-  reviewId: string | undefined,
-): ReviewStreamState {
+export function useReviewStream(reviewId: string | undefined): ReviewStreamState {
   const queryClient = useQueryClient();
   const [activeNode, setActiveNode] = useState<string | null>(null);
   const [activeNodes, setActiveNodes] = useState<string[]>([]);
@@ -44,16 +42,10 @@ export function useReviewStream(
       onEvent: (event: ReviewStreamEvent) => {
         if (event.event === "node_start") {
           setActiveNode(event.node);
-          setActiveNodes((prev) =>
-            prev.includes(event.node) ? prev : [...prev, event.node],
-          );
+          setActiveNodes((prev) => (prev.includes(event.node) ? prev : [...prev, event.node]));
           // Mark previous nodes as completed if moving forward
           setCompletedNodes((prev) => {
-            if (
-              activeNode &&
-              activeNode !== event.node &&
-              !prev.includes(activeNode)
-            ) {
+            if (activeNode && activeNode !== event.node && !prev.includes(activeNode)) {
               return [...prev, activeNode];
             }
             return prev;
@@ -65,32 +57,29 @@ export function useReviewStream(
                 f.dedupe_fingerprint === event.finding.dedupe_fingerprint ||
                 (f.file_path === event.finding.file_path &&
                   f.line_start === event.finding.line_start &&
-                  f.title === event.finding.title),
+                  f.title === event.finding.title)
             );
             if (exists) return prev;
             return [...prev, event.finding];
           });
 
           // Dynamically update the cached ReviewView
-          queryClient.setQueryData<ReviewView>(
-            ["review", reviewId],
-            (oldReview) => {
-              if (!oldReview) return oldReview;
-              const currentFindings = oldReview.findings ?? [];
-              const exists = currentFindings.some(
-                (f) =>
-                  f.dedupe_fingerprint === event.finding.dedupe_fingerprint ||
-                  (f.file_path === event.finding.file_path &&
-                    f.line_start === event.finding.line_start &&
-                    f.title === event.finding.title),
-              );
-              if (exists) return oldReview;
-              return {
-                ...oldReview,
-                findings: [...currentFindings, event.finding],
-              };
-            },
-          );
+          queryClient.setQueryData<ReviewView>(["review", reviewId], (oldReview) => {
+            if (!oldReview) return oldReview;
+            const currentFindings = oldReview.findings ?? [];
+            const exists = currentFindings.some(
+              (f) =>
+                f.dedupe_fingerprint === event.finding.dedupe_fingerprint ||
+                (f.file_path === event.finding.file_path &&
+                  f.line_start === event.finding.line_start &&
+                  f.title === event.finding.title)
+            );
+            if (exists) return oldReview;
+            return {
+              ...oldReview,
+              findings: [...currentFindings, event.finding],
+            };
+          });
         } else if (event.event === "awaiting_approval") {
           setActiveNode("human_approval_gate");
           queryClient.setQueryData<ReviewView>(["review", reviewId], (old) => {
@@ -105,9 +94,7 @@ export function useReviewStream(
         } else if (event.event === "completed") {
           setActiveNode(null);
           setCompletedNodes((prev) =>
-            prev.includes("finish")
-              ? prev
-              : [...prev, "human_approval_gate", "post_or_export", "finish"],
+            prev.includes("finish") ? prev : [...prev, "human_approval_gate", "post_or_export", "finish"]
           );
           queryClient.setQueryData<ReviewView>(["review", reviewId], (old) => {
             if (!old) return old;

@@ -17,21 +17,14 @@ export function createTestQueryClient() {
   });
 }
 
-export interface RenderWithProvidersOptions extends Omit<
-  RenderOptions,
-  "wrapper"
-> {
+export interface RenderWithProvidersOptions extends Omit<RenderOptions, "wrapper"> {
   initialEntries?: string[];
   queryClient?: QueryClient;
 }
 
 export function renderWithProviders(
   ui: React.ReactElement,
-  {
-    initialEntries = ["/"],
-    queryClient = createTestQueryClient(),
-    ...renderOptions
-  }: RenderWithProvidersOptions = {},
+  { initialEntries = ["/"], queryClient = createTestQueryClient(), ...renderOptions }: RenderWithProvidersOptions = {}
 ) {
   function Wrapper({ children }: { children: React.ReactNode }) {
     return (

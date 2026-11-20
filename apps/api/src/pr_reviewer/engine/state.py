@@ -25,20 +25,14 @@ class ReviewerState(TypedDict, total=False):
     maintainability_findings: list[dict[str, Any]]
 
     # Post-processed keys
-    validated_findings: list[
-        dict[str, Any]
-    ]  # Findings validated against modified intervals
-    deduplicated_findings: list[
-        dict[str, Any]
-    ]  # Deduplicated and severity-ranked findings
+    validated_findings: list[dict[str, Any]]  # Findings validated against modified intervals
+    deduplicated_findings: list[dict[str, Any]]  # Deduplicated and severity-ranked findings
     review_summary: dict[str, Any]  # Executive review summary dictionary
 
     # Gate & control keys
     approval_status: Literal["pending", "approved", "rejected", "modified"]
     approved_actions: list[str]  # e.g. ["export_markdown", "post_github"]
-    external_action_results: list[
-        dict[str, Any]
-    ]  # Results of executing approved side effects
+    external_action_results: list[dict[str, Any]]  # Results of executing approved side effects
     modified_summary: dict[str, Any] | None
 
     error: dict[str, str] | None  # Standardized error dictionary if failed

@@ -26,9 +26,7 @@ describe("GuidelinesPage Feature Tests", () => {
   it("renders registered guidelines with chunk counts and categories", async () => {
     renderWithProviders(<GuidelinesPage />);
 
-    expect(
-      await screen.findByText("Python SQL Safety Rules"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Python SQL Safety Rules")).toBeInTheDocument();
     expect(screen.getByText("security")).toBeInTheDocument();
     expect(screen.getByText("2 Rule Chunks")).toBeInTheDocument();
   });

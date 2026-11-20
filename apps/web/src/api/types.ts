@@ -3,8 +3,7 @@ import type { components } from "@pr-reviewer/api-types";
 // Re-export OpenAPI domain schemas
 export type ReviewView = components["schemas"]["ReviewView"];
 export type ReviewCreate = components["schemas"]["ReviewCreate"];
-export type ReviewAdvanceCommand =
-  components["schemas"]["ReviewAdvanceCommand"];
+export type ReviewAdvanceCommand = components["schemas"]["ReviewAdvanceCommand"];
 export type ReviewSummary = components["schemas"]["ReviewSummary"];
 export type Finding = components["schemas"]["Finding"];
 export type FindingCategory = components["schemas"]["FindingCategory"];
@@ -50,8 +49,4 @@ export interface ErrorEvent extends BaseStreamEvent {
 }
 
 export type ReviewStreamEvent =
-  | NodeStartEvent
-  | FindingDiscoveredEvent
-  | AwaitingApprovalEvent
-  | CompletedEvent
-  | ErrorEvent;
+  NodeStartEvent | FindingDiscoveredEvent | AwaitingApprovalEvent | CompletedEvent | ErrorEvent;

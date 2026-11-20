@@ -12,10 +12,7 @@ export interface StreamOptions {
  * Connect to the review SSE stream with chunk parsing, heartbeat ignoring,
  * and exponential backoff reconnection.
  */
-export function connectReviewStream(
-  reviewId: string,
-  options: StreamOptions,
-): () => void {
+export function connectReviewStream(reviewId: string, options: StreamOptions): () => void {
   let isAborted = false;
   let abortController = new AbortController();
   let reconnectAttempts = 0;
@@ -27,12 +24,8 @@ export function connectReviewStream(
     abortController = new AbortController();
     try {
       const baseUrl =
-        typeof window !== "undefined" && window.location?.origin
-          ? window.location.origin
-          : "http://localhost:5173";
-      const url = reviewId.startsWith("http")
-        ? reviewId
-        : `${baseUrl}/api/reviews/${reviewId}/stream`;
+        typeof window !== "undefined" && window.location?.origin ? window.location.origin : "http://localhost:5173";
+      const url = reviewId.startsWith("http") ? reviewId : `${baseUrl}/api/reviews/${reviewId}/stream`;
 
       const response = await fetch(url, {
         signal: abortController.signal,
@@ -81,10 +74,7 @@ export function connectReviewStream(
                 options.onEvent(eventPayload);
 
                 // Stop reconnection if event is terminal
-                if (
-                  eventPayload.event === "completed" ||
-                  eventPayload.event === "error"
-                ) {
+                if (eventPayload.event === "completed" || eventPayload.event === "error") {
                   isAborted = true;
                   options.onClose?.();
                   return;
@@ -107,9 +97,7 @@ export function connectReviewStream(
             currentEventType = line.slice(6).trim();
           } else if (line.startsWith("data:")) {
             const dataSlice = line.slice(5).trim();
-            currentData = currentData
-              ? `${currentData}\n${dataSlice}`
-              : dataSlice;
+            currentData = currentData ? `${currentData}\n${dataSlice}` : dataSlice;
           }
         }
       }

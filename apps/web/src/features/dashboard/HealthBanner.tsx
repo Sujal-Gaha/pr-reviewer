@@ -44,29 +44,20 @@ export function HealthBanner() {
           <span
             aria-hidden="true"
             className={`h-2.5 w-2.5 rounded-full ${
-              isHealthy
-                ? "bg-emerald-400 shadow-sm shadow-emerald-400/50"
-                : "bg-amber-400"
+              isHealthy ? "bg-emerald-400 shadow-sm shadow-emerald-400/50" : "bg-amber-400"
             }`}
           />
-          <span className="font-semibold text-slate-200">
-            System Status: {health.status.toUpperCase()}
-          </span>
+          <span className="font-semibold text-slate-200">System Status: {health.status.toUpperCase()}</span>
         </div>
         <span className="text-slate-600 hidden sm:inline">|</span>
         <span className="text-slate-400 hidden sm:inline">
-          Database:{" "}
-          <strong className="text-slate-200 font-medium">
-            {health.database}
-          </strong>
+          Database: <strong className="text-slate-200 font-medium">{health.database}</strong>
         </span>
       </div>
 
       <div className="flex items-center gap-3">
         <span className="text-slate-400">
-          Model:{" "}
-          <strong className="text-slate-200 font-medium">{health.model}</strong>{" "}
-          ({health.ollama})
+          Model: <strong className="text-slate-200 font-medium">{health.model}</strong> ({health.ollama})
         </span>
         <span className="text-slate-600">|</span>
         <span className="text-slate-400">v{health.version}</span>

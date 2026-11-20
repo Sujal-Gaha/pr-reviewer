@@ -54,10 +54,7 @@ export const api = {
   /**
    * Resume review execution from human approval gate with decision.
    */
-  async advanceReview(
-    id: string,
-    command: ReviewAdvanceCommand,
-  ): Promise<ReviewView> {
+  async advanceReview(id: string, command: ReviewAdvanceCommand): Promise<ReviewView> {
     return apiFetch<ReviewView>(`/api/reviews/${id}/advance`, {
       method: "POST",
       body: JSON.stringify(command),

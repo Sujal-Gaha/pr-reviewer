@@ -33,10 +33,7 @@ class FakeEmbeddingFunction(EmbeddingFunction[Documents]):
             words = re.findall(r"\w+", text.lower())
             vec = [0.0] * self.dimension
             for w in words:
-                h = (
-                    int(hashlib.md5(w.encode("utf-8")).hexdigest()[:8], 16)
-                    % self.dimension
-                )
+                h = int(hashlib.md5(w.encode("utf-8")).hexdigest()[:8], 16) % self.dimension
                 vec[h] += 1.0
             norm = math.sqrt(sum(x * x for x in vec)) or 1.0
             embeddings.append([x / norm for x in vec])
@@ -69,9 +66,7 @@ class OllamaEmbeddingFunctionWrapper(EmbeddingFunction[Documents]):
 
     def __call__(self, input: Documents) -> Embeddings:
         embeddings: list[list[float]] = []
-        with httpx.Client(
-            base_url=self.base_url, timeout=self.timeout_seconds
-        ) as client:
+        with httpx.Client(base_url=self.base_url, timeout=self.timeout_seconds) as client:
             for text in input:
                 try:
                     resp = client.post(
@@ -131,8 +126,7 @@ class GuidelineStore:
         if embedding_function is not None:
             self.embedding_function = embedding_function
         elif (
-            os.environ.get("REVIEWER_USE_FAKE_MODEL", "").lower()
-            in ("true", "1", "yes")
+            os.environ.get("REVIEWER_USE_FAKE_MODEL", "").lower() in ("true", "1", "yes")
             or "PYTEST_CURRENT_TEST" in os.environ
         ):
             self.embedding_function = FakeEmbeddingFunction()
@@ -196,9 +190,7 @@ class GuidelineStore:
                     else str(chunk.category)
                 ),
                 "severity": (
-                    chunk.severity.value
-                    if isinstance(chunk.severity, Severity)
-                    else str(chunk.severity)
+                    chunk.severity.value if isinstance(chunk.severity, Severity) else str(chunk.severity)
                 ),
             }
             # Only add primitive values to satisfy Chroma metadata constraints
