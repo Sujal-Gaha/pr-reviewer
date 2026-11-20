@@ -8,7 +8,10 @@ from langgraph.graph.state import CompiledStateGraph
 
 from pr_reviewer.engine.nodes import ReviewerNodes
 from pr_reviewer.engine.state import ReviewerState
+from pr_reviewer.guidelines.store import GuidelineStore
 from pr_reviewer.llm.protocol import ReviewerModel
+from pr_reviewer.static_analysis.correlator import FindingCorrelator
+from pr_reviewer.static_analysis.runner import StaticAnalysisRunner
 
 DEFAULT_RECURSION_LIMIT = 50
 
@@ -16,6 +19,9 @@ DEFAULT_RECURSION_LIMIT = 50
 def build_reviewer_graph(
     model: ReviewerModel | None = None,
     max_diff_size_kb: int = 1024,
+    guideline_store: GuidelineStore | None = None,
+    static_analysis_runner: StaticAnalysisRunner | None = None,
+    finding_correlator: FindingCorrelator | None = None,
 ) -> StateGraph[ReviewerState]:
     """Construct the StateGraph DAG matching the parallel specialist review architecture.
 
@@ -30,7 +36,13 @@ def build_reviewer_graph(
     - Guarantees termination in bounded steps (at most 12 monotonic step transitions).
     """
     builder: StateGraph[ReviewerState] = StateGraph(ReviewerState)
-    nodes = ReviewerNodes(model=model, max_diff_size_kb=max_diff_size_kb)
+    nodes = ReviewerNodes(
+        model=model,
+        max_diff_size_kb=max_diff_size_kb,
+        guideline_store=guideline_store,
+        static_analysis_runner=static_analysis_runner,
+        finding_correlator=finding_correlator,
+    )
 
     # 1. Register nodes
     builder.add_node("ingest_diff", nodes.ingest_diff)
@@ -92,11 +104,20 @@ def compile_reviewer_graph(
     checkpointer: BaseCheckpointSaver[Any] | None = None,
     model: ReviewerModel | None = None,
     max_diff_size_kb: int = 1024,
+    guideline_store: GuidelineStore | None = None,
+    static_analysis_runner: StaticAnalysisRunner | None = None,
+    finding_correlator: FindingCorrelator | None = None,
 ) -> CompiledStateGraph[ReviewerState, Any, Any, Any]:
     """Compile the reviewer workflow graph with safety backstop recursion_limit=50.
 
     When checkpointer is provided (e.g. AsyncSqliteSaver), the graph state is persisted
     and supports pause/resume at the human_approval_gate via interrupt().
     """
-    builder = build_reviewer_graph(model=model, max_diff_size_kb=max_diff_size_kb)
+    builder = build_reviewer_graph(
+        model=model,
+        max_diff_size_kb=max_diff_size_kb,
+        guideline_store=guideline_store,
+        static_analysis_runner=static_analysis_runner,
+        finding_correlator=finding_correlator,
+    )
     return builder.compile(checkpointer=checkpointer)

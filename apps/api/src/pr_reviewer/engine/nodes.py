@@ -1,6 +1,7 @@
 """Graph execution nodes for the LangGraph parallel review workflow."""
 
 import logging
+from pathlib import Path
 from typing import Any, Literal
 
 from langchain_core.runnables import RunnableConfig
@@ -11,11 +12,14 @@ from pr_reviewer.diff.schemas import FileDiff, ReviewContext
 from pr_reviewer.engine.dedup import deduplicate_and_rank_findings
 from pr_reviewer.engine.state import ReviewerState
 from pr_reviewer.engine.validator import LocationValidator
+from pr_reviewer.guidelines.store import GuidelineStore
 from pr_reviewer.llm.fake import FakeReviewerModel
 from pr_reviewer.llm.protocol import ReviewerModel
 from pr_reviewer.metrics import record_files, record_findings_count, record_llm_call
 from pr_reviewer.schemas.findings import FindingCategory, FindingDraft, ReviewSummary
 from pr_reviewer.schemas.review import ReviewAdvanceCommand
+from pr_reviewer.static_analysis.correlator import FindingCorrelator
+from pr_reviewer.static_analysis.runner import StaticAnalysisRunner
 
 logger = logging.getLogger(__name__)
 
@@ -43,13 +47,46 @@ class ReviewerNodes:
         self,
         model: ReviewerModel | None = None,
         max_diff_size_kb: int = 1024,
+        guideline_store: GuidelineStore | None = None,
+        static_analysis_runner: StaticAnalysisRunner | None = None,
+        finding_correlator: FindingCorrelator | None = None,
     ) -> None:
         self.default_model = model or FakeReviewerModel()
         self.diff_parser = UnifiedDiffParser(max_size_kb=max_diff_size_kb, redact=True)
-        self.validator = LocationValidator(clamp_to_intervals=True, reclassify_context=True)
+        self.validator = LocationValidator(
+            clamp_to_intervals=True, reclassify_context=True
+        )
+        self.guideline_store = guideline_store or GuidelineStore()
+        self.static_analysis_runner = static_analysis_runner or StaticAnalysisRunner()
+        self.finding_correlator = finding_correlator or FindingCorrelator()
 
     def _get_model(self, config: RunnableConfig | None) -> ReviewerModel:
         return _resolve_model(config, self.default_model)
+
+    def _get_guideline_store(self, config: RunnableConfig | None) -> GuidelineStore:
+        if config:
+            store = config.get("configurable", {}).get("guideline_store")
+            if store is not None and isinstance(store, GuidelineStore):
+                return store
+        return self.guideline_store
+
+    def _get_static_analysis_runner(
+        self, config: RunnableConfig | None
+    ) -> StaticAnalysisRunner:
+        if config:
+            runner = config.get("configurable", {}).get("static_analysis_runner")
+            if runner is not None and isinstance(runner, StaticAnalysisRunner):
+                return runner
+        return self.static_analysis_runner
+
+    def _get_finding_correlator(
+        self, config: RunnableConfig | None
+    ) -> FindingCorrelator:
+        if config:
+            correlator = config.get("configurable", {}).get("finding_correlator")
+            if correlator is not None and isinstance(correlator, FindingCorrelator):
+                return correlator
+        return self.finding_correlator
 
     def ingest_diff(self, state: ReviewerState) -> dict[str, Any]:
         """Parse raw diff text into serialized FileDiff structures using Phase 1 parser."""
@@ -76,7 +113,9 @@ class ReviewerNodes:
         """Validate parsed files; routes to empty_diff_report or specialist fan-out."""
         return {}
 
-    def should_route_diff(self, state: ReviewerState) -> Literal["empty_diff_report", "retrieve_guidelines"]:
+    def should_route_diff(
+        self, state: ReviewerState
+    ) -> Literal["empty_diff_report", "retrieve_guidelines"]:
         """Conditional routing: checks if diff is empty or binary-only."""
         parsed_files = state.get("parsed_files", [])
         if not parsed_files:
@@ -92,7 +131,9 @@ class ReviewerNodes:
         summary = ReviewSummary(
             overall_risk="low",
             score=100,
-            executive_summary=("No inspectable code changes found in diff (empty or binary changes only)."),
+            executive_summary=(
+                "No inspectable code changes found in diff (empty or binary changes only)."
+            ),
             key_recommendations=[],
             category_breakdown={
                 FindingCategory.CORRECTNESS.value: 0,
@@ -112,9 +153,41 @@ class ReviewerNodes:
             "external_action_results": [],
         }
 
-    def retrieve_guidelines(self, state: ReviewerState) -> dict[str, Any]:
-        """Retrieve applicable coding standards (Phase 6 ChromaDB hook / passthrough)."""
-        return {"guidelines": state.get("guidelines", [])}
+    def retrieve_guidelines(
+        self, state: ReviewerState, config: RunnableConfig | None = None
+    ) -> dict[str, Any]:
+        """Retrieve applicable coding standards from ChromaDB and merge with input state."""
+        store = self._get_guideline_store(config)
+        parsed_files = state.get("parsed_files", [])
+        existing_guidelines = list(state.get("guidelines", []))
+
+        # Build search query from modified file paths, extensions, and context
+        file_tokens: list[str] = []
+        for pf in parsed_files:
+            fname = pf.get("filename", "")
+            if fname:
+                file_tokens.append(fname)
+                ext = Path(fname).suffix.lstrip(".")
+                if ext:
+                    file_tokens.append(ext)
+
+        query_text = " ".join(file_tokens[:10]).strip()
+        if not query_text:
+            query_text = "coding guidelines and style standards"
+
+        retrieved = store.query_guidelines(query_text, n_results=5)
+        for item in retrieved:
+            meta = item.get("metadata", {})
+            existing_guidelines.append(
+                {
+                    "title": meta.get("title", "Coding Standard"),
+                    "category": meta.get("category", "maintainability"),
+                    "content": item.get("content", ""),
+                    "id": item.get("id", ""),
+                }
+            )
+
+        return {"guidelines": existing_guidelines}
 
     async def review_correctness(
         self, state: ReviewerState, config: RunnableConfig | None = None
@@ -132,7 +205,9 @@ class ReviewerNodes:
         self, state: ReviewerState, config: RunnableConfig | None = None
     ) -> dict[str, Any]:
         """Parallel specialist node for code quality, naming, complexity, and typing."""
-        return await self._run_specialist(FindingCategory.MAINTAINABILITY, state, config)
+        return await self._run_specialist(
+            FindingCategory.MAINTAINABILITY, state, config
+        )
 
     async def _run_specialist(
         self,
@@ -142,11 +217,16 @@ class ReviewerNodes:
     ) -> dict[str, Any]:
         model = self._get_model(config)
         raw_files = state.get("parsed_files", [])
-        file_diffs = [FileDiff.model_validate(f) for f in raw_files if not f.get("is_binary", False)]
+        file_diffs = [
+            FileDiff.model_validate(f)
+            for f in raw_files
+            if not f.get("is_binary", False)
+        ]
 
         raw_guidelines = state.get("guidelines", [])
         guidelines_text = [
-            g.get("content", str(g)) if isinstance(g, dict) else str(g) for g in raw_guidelines
+            g.get("content", str(g)) if isinstance(g, dict) else str(g)
+            for g in raw_guidelines
         ]
 
         context = ReviewContext(
@@ -187,9 +267,41 @@ class ReviewerNodes:
         record_findings_count(len(deduped))
         return {"deduplicated_findings": [f.model_dump(mode="json") for f in deduped]}
 
-    def static_analysis_compare(self, state: ReviewerState) -> dict[str, Any]:
-        """Passthrough stub for Phase 6 Ruff/Bandit static analysis corroboration."""
-        return {"static_analysis_alerts": state.get("static_analysis_alerts", [])}
+    def static_analysis_compare(
+        self, state: ReviewerState, config: RunnableConfig | None = None
+    ) -> dict[str, Any]:
+        """Run Ruff/Bandit static analysis and corroborate LLM findings."""
+        runner = self._get_static_analysis_runner(config)
+        correlator = self._get_finding_correlator(config)
+
+        raw_files = state.get("parsed_files", [])
+        file_diffs = [
+            FileDiff.model_validate(f)
+            for f in raw_files
+            if not f.get("is_binary", False)
+        ]
+        repo_path = state.get("repo_path_or_url", "")
+        raw_diff = state.get("raw_diff", "")
+
+        alerts = runner.analyze(
+            file_diffs=file_diffs, repo_path=repo_path, raw_diff=raw_diff
+        )
+
+        raw_deduped = state.get("deduplicated_findings", [])
+        drafts = [FindingDraft.model_validate(d) for d in raw_deduped]
+
+        correlated_findings, _ = correlator.correlate(drafts, alerts)
+
+        # Merge new alerts into state static_analysis_alerts
+        existing_alerts = list(state.get("static_analysis_alerts", []))
+        existing_alerts.extend([a.model_dump(mode="json") for a in alerts])
+
+        return {
+            "static_analysis_alerts": existing_alerts,
+            "deduplicated_findings": [
+                f.model_dump(mode="json") for f in correlated_findings
+            ],
+        }
 
     async def synthesize_report(
         self, state: ReviewerState, config: RunnableConfig | None = None
@@ -201,7 +313,8 @@ class ReviewerNodes:
 
         raw_guidelines = state.get("guidelines", [])
         guidelines_text = [
-            g.get("content", str(g)) if isinstance(g, dict) else str(g) for g in raw_guidelines
+            g.get("content", str(g)) if isinstance(g, dict) else str(g)
+            for g in raw_guidelines
         ]
 
         context = ReviewContext(
@@ -225,7 +338,9 @@ class ReviewerNodes:
         resumed_data = interrupt(interrupt_payload)
 
         # Normalize resumed payload
-        approval_status: Literal["pending", "approved", "rejected", "modified"] = "approved"
+        approval_status: Literal["pending", "approved", "rejected", "modified"] = (
+            "approved"
+        )
         approved_actions: list[str] = ["export_markdown"]
 
         if isinstance(resumed_data, ReviewAdvanceCommand):
@@ -237,7 +352,9 @@ class ReviewerNodes:
             approval_status = action_map.get(resumed_data.action, "approved")  # type: ignore[assignment]
             approved_actions = resumed_data.approved_actions
         elif isinstance(resumed_data, dict):
-            raw_action = resumed_data.get("action", resumed_data.get("status", "approved"))
+            raw_action = resumed_data.get(
+                "action", resumed_data.get("status", "approved")
+            )
             if raw_action in ("approved", "approve"):
                 approval_status = "approved"
             elif raw_action in ("rejected", "reject"):
