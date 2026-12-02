@@ -94,19 +94,21 @@ export function NodeProgress({ activeNode, activeNodes, completedNodes, classNam
   const currentStep = PIPELINE_STEPS.find((s) => s.id === activeNode);
 
   return (
-    <div className={`bg-slate-900/60 border border-slate-800 rounded-xl p-4 shadow-sm ${className}`}>
+    <div className={`bg-card/60 border border-border rounded-xl p-4 shadow-sm ${className}`}>
       <div className="flex items-center justify-between mb-3">
-        <h4 className="text-xs font-semibold text-slate-300 uppercase tracking-wider">Analysis Pipeline Progress</h4>
+        <h4 className="text-xs font-semibold text-foreground/80 uppercase tracking-wider">
+          Analysis Pipeline Progress
+        </h4>
 
         {/* Screen Reader Live Region */}
-        <div role="status" aria-live="polite" className="text-xs text-slate-400">
+        <div role="status" aria-live="polite" className="text-xs text-muted-foreground">
           {activeNode ? (
-            <span className="flex items-center gap-1.5 text-emerald-400">
+            <span className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
               <span className="h-2 w-2 rounded-full bg-emerald-400 animate-ping" />
               Active: {currentStep?.label || activeNode}
             </span>
           ) : completedNodes.includes("finish") ? (
-            <span className="text-emerald-400 font-medium">Pipeline Complete</span>
+            <span className="text-emerald-700 dark:text-emerald-400 font-medium">Pipeline Complete</span>
           ) : (
             <span>Ready / Idle</span>
           )}
@@ -122,16 +124,16 @@ export function NodeProgress({ activeNode, activeNodes, completedNodes, classNam
               key={step.id}
               className={`flex flex-col p-2 rounded-lg border text-center transition-all ${
                 status === "completed"
-                  ? "bg-emerald-950/30 border-emerald-500/40 text-emerald-300"
+                  ? "bg-emerald-50 dark:bg-emerald-950/30 border-emerald-500/40 text-emerald-800 dark:text-emerald-300"
                   : status === "active"
-                    ? "bg-sky-950/50 border-sky-500/60 text-sky-200 ring-2 ring-sky-500/30"
-                    : "bg-slate-900/40 border-slate-800/80 text-slate-400 opacity-60"
+                    ? "bg-sky-50 dark:bg-sky-950/50 border-sky-500/60 text-sky-800 dark:text-sky-200 ring-2 ring-sky-500/30"
+                    : "bg-card/40 border-border/80 text-muted-foreground opacity-60"
               }`}
             >
               <div className="flex items-center justify-center mb-1">
                 {status === "completed" ? (
                   <svg
-                    className="w-4 h-4 text-emerald-400"
+                    className="w-4 h-4 text-emerald-700 dark:text-emerald-400"
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"
@@ -141,12 +143,17 @@ export function NodeProgress({ activeNode, activeNodes, completedNodes, classNam
                     <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                   </svg>
                 ) : status === "active" ? (
-                  <svg className="w-4 h-4 text-sky-400 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                  <svg
+                    className="w-4 h-4 text-sky-700 dark:text-sky-400 animate-spin"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                   </svg>
                 ) : (
-                  <span className="text-[10px] font-bold text-slate-600">{idx + 1}</span>
+                  <span className="text-[10px] font-bold text-muted-foreground/70">{idx + 1}</span>
                 )}
               </div>
               <span className="text-[11px] font-semibold truncate leading-tight">{step.label}</span>

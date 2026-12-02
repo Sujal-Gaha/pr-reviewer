@@ -25,10 +25,10 @@ export function FindingCard({ finding, className = "", isInline = false }: Findi
     <div
       className={`border rounded-xl transition-all ${
         finding.severity === "critical"
-          ? "bg-rose-950/20 border-rose-500/40 hover:border-rose-500/60"
+          ? "bg-rose-50 dark:bg-rose-950/20 border-rose-500/40 hover:border-rose-500/60"
           : finding.severity === "high"
-            ? "bg-amber-950/20 border-amber-500/40 hover:border-amber-500/60"
-            : "bg-slate-900/60 border-slate-800 hover:border-slate-700"
+            ? "bg-amber-50 dark:bg-amber-950/20 border-amber-500/40 hover:border-amber-500/60"
+            : "bg-card/60 border-border hover:border-ring/50"
       } ${className}`}
     >
       <div
@@ -54,22 +54,26 @@ export function FindingCard({ finding, className = "", isInline = false }: Findi
             </Badge>
 
             {finding.corroborated_by_tool && (
-              <Badge variant="neutral" size="sm" className="bg-emerald-950/80 text-emerald-300 border-emerald-500/40">
+              <Badge
+                variant="neutral"
+                size="sm"
+                className="bg-emerald-50 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border-emerald-500/40"
+              >
                 Verified: {finding.corroborated_by_tool}
               </Badge>
             )}
 
-            <span className="text-xs font-mono text-slate-400 bg-slate-950/80 px-2 py-0.5 rounded border border-slate-800">
+            <span className="text-xs font-mono text-muted-foreground bg-background/80 px-2 py-0.5 rounded border border-border">
               {finding.file_path}:{lineRangeStr}
             </span>
           </div>
 
-          <div className="flex items-center gap-2 text-xs text-slate-400">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <span>Confidence: {confidencePct}%</span>
-            <span className="text-slate-600">|</span>
+            <span className="text-muted-foreground/70">|</span>
             <span className="text-[11px] font-semibold uppercase">{finding.status}</span>
             <svg
-              className={`w-4 h-4 text-slate-400 transition-transform ${isExpanded ? "rotate-180" : ""}`}
+              className={`w-4 h-4 text-muted-foreground transition-transform ${isExpanded ? "rotate-180" : ""}`}
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
@@ -81,13 +85,13 @@ export function FindingCard({ finding, className = "", isInline = false }: Findi
           </div>
         </div>
 
-        <h4 className="text-sm font-semibold text-white leading-tight mt-1">{finding.title}</h4>
+        <h4 className="text-sm font-semibold text-foreground leading-tight mt-1">{finding.title}</h4>
       </div>
 
       {isExpanded && (
-        <div className="px-4 pb-4 pt-1 border-t border-slate-800/80 space-y-3 text-xs">
+        <div className="px-4 pb-4 pt-1 border-t border-border/80 space-y-3 text-xs">
           <div>
-            <h5 className="font-semibold text-slate-300 uppercase tracking-wider text-[11px] mb-1">
+            <h5 className="font-semibold text-foreground/80 uppercase tracking-wider text-[11px] mb-1">
               Description & Risk
             </h5>
             <Markdown content={finding.description} />
@@ -95,10 +99,10 @@ export function FindingCard({ finding, className = "", isInline = false }: Findi
 
           {finding.code_snippet && (
             <div>
-              <h5 className="font-semibold text-slate-300 uppercase tracking-wider text-[11px] mb-1">
+              <h5 className="font-semibold text-foreground/80 uppercase tracking-wider text-[11px] mb-1">
                 Referenced Code
               </h5>
-              <pre className="bg-slate-950 p-3 rounded-lg border border-slate-800 text-xs font-mono text-slate-200 overflow-x-auto">
+              <pre className="bg-background p-3 rounded-lg border border-border text-xs font-mono text-foreground overflow-x-auto">
                 {finding.code_snippet}
               </pre>
             </div>
@@ -106,7 +110,7 @@ export function FindingCard({ finding, className = "", isInline = false }: Findi
 
           {finding.suggestion && (
             <div>
-              <h5 className="font-semibold text-emerald-400 uppercase tracking-wider text-[11px] mb-1 flex items-center gap-1">
+              <h5 className="font-semibold text-primary uppercase tracking-wider text-[11px] mb-1 flex items-center gap-1">
                 <svg
                   className="w-3.5 h-3.5"
                   fill="none"

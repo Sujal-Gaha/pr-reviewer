@@ -45,7 +45,7 @@ export function Tabs({ items, activeTab, onChange, className = "" }: TabsProps) 
       ref={tabListRef}
       role="tablist"
       aria-orientation="horizontal"
-      className={`flex items-center gap-1.5 p-1 bg-slate-900/80 border border-slate-800 rounded-xl ${className}`}
+      className={`flex items-center gap-1.5 p-1 bg-card/80 border border-border rounded-xl ${className}`}
     >
       {items.map((tab, idx) => {
         const isSelected = tab.id === activeTab;
@@ -60,17 +60,17 @@ export function Tabs({ items, activeTab, onChange, className = "" }: TabsProps) 
             tabIndex={isSelected ? 0 : -1}
             onClick={() => onChange(tab.id)}
             onKeyDown={(e) => handleKeyDown(e, idx)}
-            className={`flex items-center gap-2 px-3.5 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer select-none min-h-[32px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+            className={`flex items-center gap-2 px-3.5 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer select-none min-h-[32px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
               isSelected
-                ? "bg-emerald-600 text-white font-semibold shadow-sm"
-                : "text-slate-400 hover:text-slate-100 hover:bg-slate-800/60"
+                ? "bg-primary text-primary-foreground font-semibold shadow-sm"
+                : "text-muted-foreground hover:text-foreground hover:bg-accent"
             }`}
           >
             <span>{tab.label}</span>
             {typeof tab.count === "number" && (
               <span
                 className={`text-[11px] px-1.5 py-0.2 rounded-full font-bold ${
-                  isSelected ? "bg-emerald-800 text-white" : "bg-slate-800 text-slate-300"
+                  isSelected ? "bg-primary-foreground/20 text-primary-foreground" : "bg-secondary text-foreground/80"
                 }`}
               >
                 {tab.count}

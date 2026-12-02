@@ -15,7 +15,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     return (
       <div className="flex flex-col gap-1.5 w-full">
         {label && (
-          <label htmlFor={textareaId} className="text-xs font-medium text-slate-300">
+          <label htmlFor={textareaId} className="text-xs font-medium text-foreground/80">
             {label}
           </label>
         )}
@@ -25,17 +25,17 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           rows={rows}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? errorId : helperText ? helperId : undefined}
-          className={`w-full bg-slate-900 border rounded-lg px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed font-mono ${
-            error ? "border-rose-500 focus-visible:ring-rose-500" : "border-slate-700 hover:border-slate-600"
+          className={`w-full bg-card border rounded-lg px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 disabled:cursor-not-allowed font-mono ${
+            error ? "border-rose-500 focus-visible:ring-rose-500" : "border-border hover:border-ring/50"
           } ${className}`}
           {...props}
         />
         {error ? (
-          <p id={errorId} className="text-xs text-rose-400 font-medium">
+          <p id={errorId} className="text-xs text-rose-700 dark:text-rose-400 font-medium">
             {error}
           </p>
         ) : helperText ? (
-          <p id={helperId} className="text-xs text-slate-400">
+          <p id={helperId} className="text-xs text-muted-foreground">
             {helperText}
           </p>
         ) : null}

@@ -30,26 +30,26 @@ export function Badge({ variant = "neutral", size = "md", className = "", childr
 
   const variantStyles = {
     // Severities (WCAG AA compliant contrast)
-    critical: "bg-rose-950/80 text-rose-300 border-rose-500/40",
-    high: "bg-amber-950/80 text-amber-300 border-amber-500/40",
-    medium: "bg-yellow-950/80 text-yellow-300 border-yellow-500/40",
-    low: "bg-sky-950/80 text-sky-300 border-sky-500/40",
-    info: "bg-slate-900 text-slate-300 border-slate-700",
+    critical: "bg-rose-50 dark:bg-rose-950/80 text-rose-800 dark:text-rose-300 border-rose-500/40",
+    high: "bg-amber-50 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 border-amber-500/40",
+    medium: "bg-yellow-50 dark:bg-yellow-950/80 text-yellow-800 dark:text-yellow-300 border-yellow-500/40",
+    low: "bg-sky-50 dark:bg-sky-950/80 text-sky-800 dark:text-sky-300 border-sky-500/40",
+    info: "bg-card text-foreground/80 border-border",
 
     // Review Statuses
-    pending: "bg-amber-950/60 text-amber-300 border-amber-600/40",
-    analyzing: "bg-sky-950/70 text-sky-300 border-sky-500/40 animate-pulse",
-    awaiting_approval: "bg-purple-950/70 text-purple-300 border-purple-500/40",
-    completed: "bg-emerald-950/70 text-emerald-300 border-emerald-500/40",
-    failed: "bg-rose-950/80 text-rose-300 border-rose-500/40",
-    rejected: "bg-rose-950/80 text-rose-300 border-rose-500/40",
+    pending: "bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-600/40",
+    analyzing: "bg-sky-50 dark:bg-sky-950/70 text-sky-800 dark:text-sky-300 border-sky-500/40 animate-pulse",
+    awaiting_approval: "bg-purple-50 dark:bg-purple-950/70 text-purple-800 dark:text-purple-300 border-purple-500/40",
+    completed: "bg-emerald-50 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border-emerald-500/40",
+    failed: "bg-rose-50 dark:bg-rose-950/80 text-rose-800 dark:text-rose-300 border-rose-500/40",
+    rejected: "bg-rose-50 dark:bg-rose-950/80 text-rose-800 dark:text-rose-300 border-rose-500/40",
 
     // Finding Categories
-    correctness: "bg-blue-950/80 text-blue-300 border-blue-500/40",
-    security: "bg-rose-950/80 text-rose-300 border-rose-500/40",
-    maintainability: "bg-purple-950/80 text-purple-300 border-purple-500/40",
+    correctness: "bg-blue-50 dark:bg-blue-950/80 text-blue-800 dark:text-blue-300 border-blue-500/40",
+    security: "bg-rose-50 dark:bg-rose-950/80 text-rose-800 dark:text-rose-300 border-rose-500/40",
+    maintainability: "bg-purple-50 dark:bg-purple-950/80 text-purple-800 dark:text-purple-300 border-purple-500/40",
 
-    neutral: "bg-slate-800 text-slate-300 border-slate-700",
+    neutral: "bg-secondary text-foreground/80 border-border",
   }[variant];
 
   return (

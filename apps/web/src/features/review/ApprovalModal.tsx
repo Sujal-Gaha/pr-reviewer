@@ -91,45 +91,45 @@ export function ApprovalModal({ isOpen, onClose, review, onSuccess }: ApprovalMo
 
         {/* Decision Selection */}
         <fieldset className="space-y-2">
-          <legend className="text-xs font-semibold text-slate-300 uppercase tracking-wider">Review Decision</legend>
+          <legend className="text-xs font-semibold text-foreground/80 uppercase tracking-wider">Review Decision</legend>
           <div className="grid grid-cols-3 gap-2.5">
             <button
               type="button"
               onClick={() => setDecision("approve")}
-              className={`p-3 rounded-lg border text-left cursor-pointer transition min-h-[48px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+              className={`p-3 rounded-lg border text-left cursor-pointer transition min-h-[48px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 decision === "approve"
-                  ? "bg-emerald-950/60 border-emerald-500/80 text-white ring-1 ring-emerald-500/40"
-                  : "bg-slate-900 border-slate-800 text-slate-300 hover:bg-slate-800/60"
+                  ? "bg-emerald-50 dark:bg-emerald-950/60 border-emerald-500/80 text-foreground ring-1 ring-emerald-500/40"
+                  : "bg-card border-border text-foreground/80 hover:bg-accent"
               }`}
             >
-              <span className="block text-sm font-semibold text-emerald-400">Approve</span>
-              <span className="block text-[11px] text-slate-400 mt-0.5">Publish approved actions</span>
+              <span className="block text-sm font-semibold text-emerald-700 dark:text-emerald-400">Approve</span>
+              <span className="block text-[11px] text-muted-foreground mt-0.5">Publish approved actions</span>
             </button>
 
             <button
               type="button"
               onClick={() => setDecision("modify")}
-              className={`p-3 rounded-lg border text-left cursor-pointer transition min-h-[48px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+              className={`p-3 rounded-lg border text-left cursor-pointer transition min-h-[48px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 decision === "modify"
-                  ? "bg-sky-950/60 border-sky-500/80 text-white ring-1 ring-sky-500/40"
-                  : "bg-slate-900 border-slate-800 text-slate-300 hover:bg-slate-800/60"
+                  ? "bg-sky-50 dark:bg-sky-950/60 border-sky-500/80 text-foreground ring-1 ring-sky-500/40"
+                  : "bg-card border-border text-foreground/80 hover:bg-accent"
               }`}
             >
-              <span className="block text-sm font-semibold text-sky-400">Modify</span>
-              <span className="block text-[11px] text-slate-400 mt-0.5">Edit summary before posting</span>
+              <span className="block text-sm font-semibold text-sky-700 dark:text-sky-400">Modify</span>
+              <span className="block text-[11px] text-muted-foreground mt-0.5">Edit summary before posting</span>
             </button>
 
             <button
               type="button"
               onClick={() => setDecision("reject")}
-              className={`p-3 rounded-lg border text-left cursor-pointer transition min-h-[48px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+              className={`p-3 rounded-lg border text-left cursor-pointer transition min-h-[48px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 decision === "reject"
-                  ? "bg-rose-950/60 border-rose-500/80 text-white ring-1 ring-rose-500/40"
-                  : "bg-slate-900 border-slate-800 text-slate-300 hover:bg-slate-800/60"
+                  ? "bg-rose-50 dark:bg-rose-950/60 border-rose-500/80 text-foreground ring-1 ring-rose-500/40"
+                  : "bg-card border-border text-foreground/80 hover:bg-accent"
               }`}
             >
-              <span className="block text-sm font-semibold text-rose-400">Reject</span>
-              <span className="block text-[11px] text-slate-400 mt-0.5">Halt without external actions</span>
+              <span className="block text-sm font-semibold text-rose-700 dark:text-rose-400">Reject</span>
+              <span className="block text-[11px] text-muted-foreground mt-0.5">Halt without external actions</span>
             </button>
           </div>
         </fieldset>
@@ -137,40 +137,40 @@ export function ApprovalModal({ isOpen, onClose, review, onSuccess }: ApprovalMo
         {/* External Actions Selection */}
         {decision !== "reject" && (
           <fieldset className="space-y-2">
-            <legend className="text-xs font-semibold text-slate-300 uppercase tracking-wider">
+            <legend className="text-xs font-semibold text-foreground/80 uppercase tracking-wider">
               Permitted External Side Effects
             </legend>
-            <div className="space-y-2.5 bg-slate-950/60 border border-slate-800 p-3.5 rounded-xl">
+            <div className="space-y-2.5 bg-background/60 border border-border p-3.5 rounded-xl">
               <label className="flex items-start gap-3 cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={exportMarkdown}
                   onChange={(e) => setExportMarkdown(e.target.checked)}
-                  className="mt-1 h-4 w-4 rounded border-slate-700 bg-slate-900 text-emerald-600 focus:ring-emerald-500"
+                  className="mt-1 h-4 w-4 rounded border-border bg-card text-primary focus:ring-ring"
                 />
                 <div>
-                  <span className="text-xs font-semibold text-slate-200">
+                  <span className="text-xs font-semibold text-foreground">
                     export_markdown (Export Markdown Report to Disk)
                   </span>
-                  <p className="text-[11px] text-slate-400 leading-normal">
+                  <p className="text-[11px] text-muted-foreground leading-normal">
                     Writes structured markdown analysis and findings summary to the local data directory.
                   </p>
                 </div>
               </label>
 
               {isGitHubReview && (
-                <label className="flex items-start gap-3 cursor-pointer select-none pt-2 border-t border-slate-800/80">
+                <label className="flex items-start gap-3 cursor-pointer select-none pt-2 border-t border-border/80">
                   <input
                     type="checkbox"
                     checked={postGithub}
                     onChange={(e) => setPostGithub(e.target.checked)}
-                    className="mt-1 h-4 w-4 rounded border-slate-700 bg-slate-900 text-emerald-600 focus:ring-emerald-500"
+                    className="mt-1 h-4 w-4 rounded border-border bg-card text-primary focus:ring-ring"
                   />
                   <div>
-                    <span className="text-xs font-semibold text-rose-300">
+                    <span className="text-xs font-semibold text-rose-800 dark:text-rose-300">
                       post_github (Publish Review Comments to GitHub PR)
                     </span>
-                    <p className="text-[11px] text-slate-400 leading-normal">
+                    <p className="text-[11px] text-muted-foreground leading-normal">
                       Publishes line-level review comments for <strong>{nonDismissedFindingsCount}</strong> active
                       findings to GitHub via the GitHub REST API.
                     </p>

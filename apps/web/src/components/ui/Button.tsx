@@ -21,14 +21,15 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const baseStyles =
-      "inline-flex items-center justify-center font-medium rounded-lg transition-colors cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 disabled:opacity-50 disabled:cursor-not-allowed min-h-[32px] min-w-[32px]";
+      "inline-flex items-center justify-center font-medium rounded-lg transition-colors cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50 disabled:cursor-not-allowed min-h-[32px] min-w-[32px]";
 
     const variantStyles = {
-      primary: "bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white shadow-sm",
-      secondary: "bg-slate-800 hover:bg-slate-700 active:bg-slate-900 text-slate-100 border border-slate-700",
-      destructive: "bg-rose-600 hover:bg-rose-500 active:bg-rose-700 text-white shadow-sm",
-      outline: "bg-transparent hover:bg-slate-800/80 active:bg-slate-800 text-slate-200 border border-slate-700",
-      ghost: "bg-transparent hover:bg-slate-800/60 active:bg-slate-800 text-slate-300 hover:text-white",
+      primary: "bg-primary hover:bg-primary/90 active:bg-primary/80 text-primary-foreground shadow-sm",
+      secondary: "bg-secondary hover:bg-accent active:bg-card text-foreground border border-border",
+      destructive:
+        "bg-destructive hover:bg-destructive/90 active:bg-destructive/80 text-destructive-foreground shadow-sm",
+      outline: "bg-transparent hover:bg-accent active:bg-accent text-foreground border border-border",
+      ghost: "bg-transparent hover:bg-accent active:bg-accent text-foreground/80 hover:text-foreground",
     }[variant];
 
     const sizeStyles = {

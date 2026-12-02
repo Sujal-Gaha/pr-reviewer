@@ -181,7 +181,7 @@ export function DiffViewer({ diffText = "", findings = [], className = "" }: Dif
   if (parsedFiles.length === 0) {
     return (
       <div
-        className={`p-8 text-center bg-slate-900/40 border border-slate-800 rounded-xl text-slate-400 text-sm ${className}`}
+        className={`p-8 text-center bg-card/40 border border-border rounded-xl text-muted-foreground text-sm ${className}`}
       >
         No diff hunks or file changes to display.
       </div>
@@ -203,13 +203,10 @@ export function DiffViewer({ diffText = "", findings = [], className = "" }: Dif
         const anchoredFindingIds = new Set<string>();
 
         return (
-          <div
-            key={file.filename}
-            className="border border-slate-800 rounded-xl overflow-hidden bg-slate-950 shadow-md"
-          >
+          <div key={file.filename} className="border border-border rounded-xl overflow-hidden bg-background shadow-md">
             {/* File Header */}
             <div
-              className="p-3.5 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between cursor-pointer select-none"
+              className="p-3.5 bg-card/90 border-b border-border flex items-center justify-between cursor-pointer select-none"
               onClick={() => toggleFileCollapse(file.filename)}
               role="button"
               tabIndex={0}
@@ -223,7 +220,7 @@ export function DiffViewer({ diffText = "", findings = [], className = "" }: Dif
             >
               <div className="flex items-center gap-2.5 min-w-0">
                 <svg
-                  className={`w-4 h-4 text-slate-400 transition-transform ${isCollapsed ? "-rotate-90" : ""}`}
+                  className={`w-4 h-4 text-muted-foreground transition-transform ${isCollapsed ? "-rotate-90" : ""}`}
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
@@ -232,14 +229,14 @@ export function DiffViewer({ diffText = "", findings = [], className = "" }: Dif
                 >
                   <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
                 </svg>
-                <span className="font-mono text-xs font-bold text-slate-100 truncate">{file.filename}</span>
-                <span className="text-[11px] font-mono text-emerald-400">+{file.additions}</span>
-                <span className="text-[11px] font-mono text-rose-400">-{file.deletions}</span>
+                <span className="font-mono text-xs font-bold text-foreground truncate">{file.filename}</span>
+                <span className="text-[11px] font-mono text-emerald-700 dark:text-emerald-400">+{file.additions}</span>
+                <span className="text-[11px] font-mono text-rose-700 dark:text-rose-400">-{file.deletions}</span>
               </div>
 
               <div className="flex items-center gap-2">
                 {fileFindings.length > 0 && (
-                  <span className="text-xs bg-rose-950/80 text-rose-300 border border-rose-500/40 px-2 py-0.5 rounded-full font-semibold">
+                  <span className="text-xs bg-rose-50 dark:bg-rose-950/80 text-rose-800 dark:text-rose-300 border border-rose-500/40 px-2 py-0.5 rounded-full font-semibold">
                     {fileFindings.length} {fileFindings.length === 1 ? "Finding" : "Findings"}
                   </span>
                 )}
@@ -260,10 +257,10 @@ export function DiffViewer({ diffText = "", findings = [], className = "" }: Dif
                       return (
                         <React.Fragment key={hunkIdx}>
                           {/* Hunk Scope Header */}
-                          <tr className="bg-slate-900/50 text-slate-400 select-none">
+                          <tr className="bg-card/50 text-muted-foreground select-none">
                             <td
                               colSpan={3}
-                              className="py-1 px-4 text-[11px] text-sky-400/90 font-mono italic border-y border-slate-800/80"
+                              className="py-1 px-4 text-[11px] text-sky-700 dark:text-sky-400/90 font-mono italic border-y border-border/80"
                             >
                               {hunk.header}
                             </td>
@@ -289,18 +286,18 @@ export function DiffViewer({ diffText = "", findings = [], className = "" }: Dif
                             return (
                               <React.Fragment key={lineIdx}>
                                 <tr
-                                  className={`transition-colors hover:bg-slate-800/40 ${
+                                  className={`transition-colors hover:bg-accent ${
                                     isAdd
-                                      ? "bg-emerald-950/30 text-emerald-200"
+                                      ? "bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-200"
                                       : isDel
-                                        ? "bg-rose-950/30 text-rose-200"
-                                        : "text-slate-300"
+                                        ? "bg-rose-50 dark:bg-rose-950/30 text-rose-800 dark:text-rose-200"
+                                        : "text-foreground/80"
                                   }`}
                                 >
                                   {/* Old Line Number */}
                                   <th
                                     scope="row"
-                                    className="w-12 select-none text-right pr-2 py-0.5 text-[11px] text-slate-400 font-normal border-r border-slate-800/60"
+                                    className="w-12 select-none text-right pr-2 py-0.5 text-[11px] text-muted-foreground font-normal border-r border-border/60"
                                   >
                                     {line.oldLineNumber ?? ""}
                                   </th>
@@ -308,14 +305,14 @@ export function DiffViewer({ diffText = "", findings = [], className = "" }: Dif
                                   {/* New Line Number */}
                                   <th
                                     scope="row"
-                                    className="w-12 select-none text-right pr-2 py-0.5 text-[11px] text-slate-400 font-normal border-r border-slate-800/60"
+                                    className="w-12 select-none text-right pr-2 py-0.5 text-[11px] text-muted-foreground font-normal border-r border-border/60"
                                   >
                                     {line.newLineNumber ?? ""}
                                   </th>
 
                                   {/* Line Code Text */}
                                   <td className="px-3 py-0.5 whitespace-pre font-mono leading-relaxed select-text">
-                                    <span className="inline-block w-4 text-slate-400 select-none">
+                                    <span className="inline-block w-4 text-muted-foreground select-none">
                                       {isAdd ? "+" : isDel ? "-" : " "}
                                     </span>
                                     {line.text}
@@ -325,7 +322,7 @@ export function DiffViewer({ diffText = "", findings = [], className = "" }: Dif
                                 {/* DoD #1: Inline Anchored Findings directly below referenced lines */}
                                 {lineFindings.length > 0 && (
                                   <tr>
-                                    <td colSpan={3} className="p-3 bg-slate-900/90 border-y border-slate-800">
+                                    <td colSpan={3} className="p-3 bg-card/90 border-y border-border">
                                       <div className="space-y-2">
                                         {lineFindings.map((finding, idx) => (
                                           <FindingCard key={finding.id || idx} finding={finding} isInline={true} />
@@ -345,7 +342,7 @@ export function DiffViewer({ diffText = "", findings = [], className = "" }: Dif
 
                 {/* 500-line pagination safeguard */}
                 {isOverLimit && !isExpandedLimit && (
-                  <div className="p-3 bg-slate-900/60 border-t border-slate-800 text-center">
+                  <div className="p-3 bg-card/60 border-t border-border text-center">
                     <Button
                       variant="secondary"
                       size="sm"
