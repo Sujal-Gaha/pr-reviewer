@@ -245,6 +245,7 @@ Settings are loaded via environment variables prefixed with `REVIEWER_` or via `
 | `REVIEWER_OLLAMA_MODEL` | `qwen2.5-coder:7b` | Code review specialist LLM model tag |
 | `REVIEWER_LLM_TIMEOUT_SECONDS` | `60.0` | Timeout in seconds for individual LLM requests |
 | `REVIEWER_LLM_MAX_RETRIES` | `2` | Maximum retry attempts on malformed JSON model output |
+| `REVIEWER_LLM_NUM_CTX` | `8192` | Ollama context window token limit (`num_ctx`) per request |
 | `REVIEWER_DATABASE_PATH` | `data/reviewer.db` | SQLite relational database path for reviews and findings |
 | `REVIEWER_CHECKPOINT_PATH` | `data/checkpoints.db` | SQLite checkpoint database path for LangGraph checkpoints |
 | `REVIEWER_CHROMA_PATH` | `data/chroma` | ChromaDB vector store directory for coding guidelines |

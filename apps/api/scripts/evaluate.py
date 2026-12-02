@@ -107,9 +107,7 @@ def _check_ollama_ready(settings: Settings) -> tuple[bool, str]:
             data = resp.json()
             models = [m.get("name", "") for m in data.get("models", [])]
             target = settings.ollama_model
-            found = any(
-                m == target or m.startswith(f"{target}:") or target.startswith(f"{m}:") for m in models
-            )
+            found = any(m == target or m.startswith(f"{target}:") or target.startswith(f"{m}:") for m in models)
             if found:
                 return True, settings.ollama_model
             return False, f"Model '{target}' not found (available: {models})"
@@ -246,9 +244,7 @@ async def _run_single_trial(
 
         false_negatives = len(labels) - len(matched_label_indices)
         precision = (
-            true_positives / (true_positives + false_positives)
-            if (true_positives + false_positives) > 0
-            else 0.0
+            true_positives / (true_positives + false_positives) if (true_positives + false_positives) > 0 else 0.0
         )
         recall = true_positives / len(labels) if labels else 1.0
 
@@ -302,9 +298,7 @@ async def evaluate_suite(num_trials: int = 3) -> dict[str, Any]:
     for diff_filename, labels in labels_dataset.items():
         diff_file = SAMPLE_DATA_DIR / diff_filename
         if not diff_file.exists():
-            console.print(
-                f"[yellow]Warning: Sample diff '{diff_filename}' not found on disk; skipping.[/yellow]"
-            )
+            console.print(f"[yellow]Warning: Sample diff '{diff_filename}' not found on disk; skipping.[/yellow]")
             continue
 
         diff_text = diff_file.read_text(encoding="utf-8")
@@ -365,23 +359,19 @@ async def evaluate_suite(num_trials: int = 3) -> dict[str, Any]:
         "is_live_ollama": ollama_ready,
         "trials_per_diff": num_trials,
         "total_diffs_evaluated": len(summaries),
-        "overall_median_duration_ms": round(statistics.median(all_durations), 2) if all_durations else 0.0,
-        "overall_max_duration_ms": round(max(all_durations), 2) if all_durations else 0.0,
-        "overall_avg_precision": round(statistics.mean([s.avg_precision for s in summaries]), 4)
-        if summaries
-        else 0.0,
-        "overall_avg_recall": round(statistics.mean([s.avg_recall for s in summaries]), 4)
-        if summaries
-        else 0.0,
+        "overall_median_duration_ms": (round(statistics.median(all_durations), 2) if all_durations else 0.0),
+        "overall_max_duration_ms": (round(max(all_durations), 2) if all_durations else 0.0),
+        "overall_avg_precision": (
+            round(statistics.mean([s.avg_precision for s in summaries]), 4) if summaries else 0.0
+        ),
+        "overall_avg_recall": (round(statistics.mean([s.avg_recall for s in summaries]), 4) if summaries else 0.0),
         "overall_total_false_positives": sum(s.total_false_positives for s in summaries),
-        "overall_line_hallucination_rate": round(global_total_pruned_clamped / global_total_raw, 4)
-        if global_total_raw > 0
-        else 0.0,
-        "overall_structured_validity_rate": round(
-            sum(1 for t in all_trials if t.structured_valid) / len(all_trials), 4
-        )
-        if all_trials
-        else 0.0,
+        "overall_line_hallucination_rate": (
+            round(global_total_pruned_clamped / global_total_raw, 4) if global_total_raw > 0 else 0.0
+        ),
+        "overall_structured_validity_rate": (
+            round(sum(1 for t in all_trials if t.structured_valid) / len(all_trials), 4) if all_trials else 0.0
+        ),
         "overall_llm_calls": sum(t.llm_calls for t in all_trials),
         "overall_llm_retries": sum(t.llm_retries for t in all_trials),
         "overall_llm_failures": sum(t.llm_failures for t in all_trials),
@@ -395,9 +385,7 @@ async def evaluate_suite(num_trials: int = 3) -> dict[str, Any]:
     EVAL_RESULTS_PATH.parent.mkdir(parents=True, exist_ok=True)
     EVAL_RESULTS_PATH.write_text(json.dumps(overall_metrics, indent=2), encoding="utf-8")
 
-    console.print(
-        f"\n[bold green]Evaluation results successfully written to: {EVAL_RESULTS_PATH}[/bold green]"
-    )
+    console.print(f"\n[bold green]Evaluation results successfully written to: {EVAL_RESULTS_PATH}[/bold green]")
     return overall_metrics
 
 

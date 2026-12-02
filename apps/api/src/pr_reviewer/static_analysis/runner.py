@@ -202,9 +202,7 @@ class StaticAnalysisRunner:
     ) -> list[StaticAnalysisAlert]:
         """Run available static analysis tools against repository or standalone staging."""
         # Filter python files only
-        py_files = [
-            f for f in file_diffs if f.filename.endswith(".py") and not f.is_binary and f.status != "deleted"
-        ]
+        py_files = [f for f in file_diffs if f.filename.endswith(".py") and not f.is_binary and f.status != "deleted"]
         if not py_files:
             return []
 

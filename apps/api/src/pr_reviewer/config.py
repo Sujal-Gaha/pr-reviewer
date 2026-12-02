@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     ollama_model: str = "qwen2.5-coder:7b"
     llm_timeout_seconds: float = Field(default=60.0, gt=0)
     llm_max_retries: int = Field(default=2, ge=0, le=5)
+    llm_num_ctx: int = Field(default=8192, ge=2048)
 
     database_path: str = "data/reviewer.db"
     checkpoint_path: str = "data/checkpoints.db"

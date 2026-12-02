@@ -125,6 +125,4 @@ def validate_diff_size(diff_content: str | bytes, max_size_kb: int = 1024) -> No
 
     size_kb = size_bytes / 1024.0
     if size_kb > max_size_kb:
-        raise InvalidDiffError(
-            f"Diff size ({size_kb:.1f} KB) exceeds maximum allowed limit of {max_size_kb} KB"
-        )
+        raise InvalidDiffError(f"Diff size ({size_kb:.1f} KB) exceeds maximum allowed limit of {max_size_kb} KB")

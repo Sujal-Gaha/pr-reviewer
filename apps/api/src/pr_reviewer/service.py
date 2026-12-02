@@ -90,6 +90,7 @@ class ReviewerService:
                 model=self.settings.ollama_model,
                 timeout_seconds=self.settings.llm_timeout_seconds,
                 max_retries=self.settings.llm_max_retries,
+                num_ctx=self.settings.llm_num_ctx,
             )
 
         # Checkpointer & Graph state
@@ -417,9 +418,7 @@ class ReviewerService:
             }
 
             # Resume execution by passing Command to LangGraph
-            async for chunk in self.graph.astream(
-                Command[Any](resume=command), config=config, stream_mode="updates"
-            ):
+            async for chunk in self.graph.astream(Command[Any](resume=command), config=config, stream_mode="updates"):
                 for node_name, _ in chunk.items():
                     self._emit_event(
                         review_id,
@@ -475,9 +474,7 @@ class ReviewerService:
             repo = ReviewRepository(conn, self.clock)
             return await repo.list_reviews(limit=limit)
 
-    async def subscribe_events(
-        self, review_id: str, auto_close: bool = True
-    ) -> AsyncIterator[ReviewStreamEvent]:
+    async def subscribe_events(self, review_id: str, auto_close: bool = True) -> AsyncIterator[ReviewStreamEvent]:
         """Subscribe to real-time events for a review with historical event replay."""
         # Ensure review exists
         async with get_db_connection(self.db_path) as conn:

@@ -97,9 +97,7 @@ class FindingDraft(BaseModel):
     description: str = Field(description="Detailed explanation and risk analysis")
     suggestion: str | None = Field(default=None, description="Actionable remediation advice or code diff")
     code_snippet: str | None = Field(default=None, description="Relevant code snippet from diff")
-    corroborated_by_tool: str | None = Field(
-        default=None, description="Static analysis tool that corroborated finding"
-    )
+    corroborated_by_tool: str | None = Field(default=None, description="Static analysis tool that corroborated finding")
     confidence_score: float = Field(
         default=0.8,
         ge=0.0,
@@ -162,9 +160,7 @@ class Finding(FindingDraft):
                 title=draft.title,
             )
         )
-        resolved_tool = (
-            corroborated_by_tool if corroborated_by_tool is not None else draft.corroborated_by_tool
-        )
+        resolved_tool = corroborated_by_tool if corroborated_by_tool is not None else draft.corroborated_by_tool
         resolved_confidence = confidence_score if confidence_score is not None else draft.confidence_score
         return cls(
             category=draft.category,

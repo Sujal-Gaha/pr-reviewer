@@ -52,9 +52,7 @@ def test_cli_check_health_mock_ollama_success(tmp_path: Path) -> None:
     """Asserts health reporting when Ollama service is reachable and model is available."""
     mock_resp = MagicMock()
     mock_resp.status_code = 200
-    mock_resp.json.return_value = {
-        "models": [{"name": "qwen2.5-coder:7b"}, {"name": "nomic-embed-text:latest"}]
-    }
+    mock_resp.json.return_value = {"models": [{"name": "qwen2.5-coder:7b"}, {"name": "nomic-embed-text:latest"}]}
 
     with (
         patch("httpx.get", return_value=mock_resp),
@@ -240,7 +238,14 @@ def test_cli_review_git_target(tmp_path: Path) -> None:
     chk_file = tmp_path / "git_chk.db"
     res = runner.invoke(
         app,
-        ["review", "HEAD", "--fake", "--auto-approve", "--checkpoint-path", str(chk_file)],
+        [
+            "review",
+            "HEAD",
+            "--fake",
+            "--auto-approve",
+            "--checkpoint-path",
+            str(chk_file),
+        ],
     )
     assert res.exit_code == 0
     assert "Starting PR Review session" in res.stdout

@@ -25,7 +25,7 @@ async def test_live_ollama_specialist_review() -> None:
         status="modified",
         additions=3,
         deletions=0,
-        modified_intervals={(10, 12)},
+        modified_intervals=[(10, 12)],
         is_binary=False,
     )
     context = ReviewContext(repo_path_or_url="local", guidelines=[])
