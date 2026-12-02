@@ -114,27 +114,27 @@ pnpm dev
 
 ## Workspace Command Reference
 
-| Command | Description |
-| :--- | :--- |
-| `pnpm run setup` | Bootstrap virtualenv via uv, install workspace dependencies, prepare `.env` |
-| `pnpm dev` | Launch FastAPI backend (`127.0.0.1:8000`) and Vite frontend (`localhost:5173`) in parallel |
-| `pnpm dev:api` | Run FastAPI backend in reload mode |
-| `pnpm dev:web` | Run React 19 frontend Vite dev server |
-| `pnpm build` | Build all workspace packages and apps (TypeScript + Vite production bundle) |
-| `pnpm test` | Run backend pytest suite and frontend vitest suite |
-| `pnpm test:api` | Run pytest backend tests |
-| `pnpm test:web` | Run vitest frontend unit & accessibility tests |
-| `pnpm format` | Auto-format Python (Ruff) and frontend (Prettier) code |
-| `pnpm format:check`| Verify code formatting compliance across all workspaces |
-| `pnpm lint` | Run static lint analysis (Ruff check + Oxlint) |
-| `pnpm typecheck` | Run static type checkers (`mypy --strict` + `tsc -b`) |
-| `pnpm demo:fake` | Run 5-step restart-resilient demo with deterministic fake model on `sample_security.diff` |
-| `pnpm demo:real` | Run demo strictly requiring live Ollama and `qwen2.5-coder:7b` (exits non-zero if unavailable) |
-| `pnpm demo` | Run demo with live Ollama or fallback banner if Ollama is unreachable |
-| `pnpm eval` | Run reproducible evaluation suite ($N=3$) generating `docs/eval-results.json` |
-| `pnpm verify:clean`| Automated clean-clone gate: clones committed `HEAD` to tempdir and executes all validation steps |
-| `pnpm api-types` | Dump FastAPI OpenAPI schema and generate synchronized TypeScript definitions |
-| `pnpm db:reset` | Reset SQLite relational database and ChromaDB vector storage |
+| Command             | Description                                                                                      |
+| :------------------ | :----------------------------------------------------------------------------------------------- |
+| `pnpm run setup`    | Bootstrap virtualenv via uv, install workspace dependencies, prepare `.env`                      |
+| `pnpm dev`          | Launch FastAPI backend (`127.0.0.1:8000`) and Vite frontend (`localhost:5173`) in parallel       |
+| `pnpm dev:api`      | Run FastAPI backend in reload mode                                                               |
+| `pnpm dev:web`      | Run React 19 frontend Vite dev server                                                            |
+| `pnpm build`        | Build all workspace packages and apps (TypeScript + Vite production bundle)                      |
+| `pnpm test`         | Run backend pytest suite and frontend vitest suite                                               |
+| `pnpm test:api`     | Run pytest backend tests                                                                         |
+| `pnpm test:web`     | Run vitest frontend unit & accessibility tests                                                   |
+| `pnpm format`       | Auto-format Python (Ruff) and frontend (Prettier) code                                           |
+| `pnpm format:check` | Verify code formatting compliance across all workspaces                                          |
+| `pnpm lint`         | Run static lint analysis (Ruff check + Oxlint)                                                   |
+| `pnpm typecheck`    | Run static type checkers (`mypy --strict` + `tsc -b`)                                            |
+| `pnpm demo:fake`    | Run 5-step restart-resilient demo with deterministic fake model on `sample_security.diff`        |
+| `pnpm demo:real`    | Run demo strictly requiring live Ollama and `qwen2.5-coder:7b` (exits non-zero if unavailable)   |
+| `pnpm demo`         | Run demo with live Ollama or fallback banner if Ollama is unreachable                            |
+| `pnpm eval`         | Run reproducible evaluation suite ($N=3$) generating `docs/eval-results.json`                    |
+| `pnpm verify:clean` | Automated clean-clone gate: clones committed `HEAD` to tempdir and executes all validation steps |
+| `pnpm api-types`    | Dump FastAPI OpenAPI schema and generate synchronized TypeScript definitions                     |
+| `pnpm db:reset`     | Reset SQLite relational database and ChromaDB vector storage                                     |
 
 ---
 
@@ -144,12 +144,12 @@ The frontend is an accessible React 19 single-page application located in `apps/
 
 ### Route Catalog
 
-| Route | View Component | Description |
-| :--- | :--- | :--- |
-| `/` | `ReviewDashboardPage` | Review history with status filters, risk score badges, and New Review creation form (diff paste/upload or GitHub PR URL) |
-| `/reviews/:id` | `ReviewView` | Live review monitor: real-time SSE node progress, risk score panel, inline hunk diff viewer with finding cards, and human approval barrier modal |
-| `/guidelines` | `GuidelinesPage` | Repository coding guidelines manager: create, view, and delete Markdown rule documents embedded in ChromaDB |
-| `*` | `NotFoundPage` | 404 navigation recovery page |
+| Route          | View Component        | Description                                                                                                                                      |
+| :------------- | :-------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`            | `ReviewDashboardPage` | Review history with status filters, risk score badges, and New Review creation form (diff paste/upload or GitHub PR URL)                         |
+| `/reviews/:id` | `ReviewView`          | Live review monitor: real-time SSE node progress, risk score panel, inline hunk diff viewer with finding cards, and human approval barrier modal |
+| `/guidelines`  | `GuidelinesPage`      | Repository coding guidelines manager: create, view, and delete Markdown rule documents embedded in ChromaDB                                      |
+| `*`            | `NotFoundPage`        | 404 navigation recovery page                                                                                                                     |
 
 ### Serving & Security Architecture
 
@@ -190,7 +190,7 @@ index 0000000..f3b92a1
 
 ### Review Report Output Excerpt
 
-```markdown
+````markdown
 # AI Pull Request Review Report
 
 - **Health Score:** 70/100
@@ -198,16 +198,19 @@ index 0000000..f3b92a1
 - **Total Findings:** 4
 
 ## Executive Summary
+
 Review completed with 4 finding(s) discovered across Security and Correctness dimensions.
 Risk assessment evaluated as CRITICAL due to confirmed hardcoded credentials and command injection.
 
 ## Key Recommendations
+
 - Extract credentials into environment variables or secrets managers.
 - Replace unescaped shell command executions with argument lists and shell=False.
 
 ## Findings Details
 
 ### Finding #1: Hardcoded Secret Detected
+
 - **Category:** Security | **Severity:** CRITICAL
 - **Location:** `src/api/vulnerable_endpoint.py:8-9`
 - **Description:** A confirmed hardcoded credential was detected and masked prior to transmission. Hardcoded credentials present a severe security risk.
@@ -216,6 +219,8 @@ Risk assessment evaluated as CRITICAL due to confirmed hardcoded credentials and
   ```python
   AWS_ACCESS_KEY_ID = "[REDACTED_SECRET]"
   ```
+````
+
 ```
 
 ---
@@ -273,3 +278,4 @@ Settings are loaded via environment variables prefixed with `REVIEWER_` or via `
 | `POST` | `/api/guidelines` | Upload and vectorize markdown coding guidelines |
 | `GET` | `/api/guidelines` | List all stored coding guidelines and rule chunk counts |
 | `DELETE`| `/api/guidelines/{id}` | Delete coding guideline from SQLite and ChromaDB |
+```

@@ -382,10 +382,7 @@ class ReviewerNodes:
                 approval_status = "modified"
 
             raw_actions = resumed_data.get("approved_actions", resumed_data.get("actions", ["export_markdown"]))
-            if isinstance(raw_actions, list):
-                approved_actions = [str(a) for a in raw_actions]
-            else:
-                approved_actions = ["export_markdown"]
+            approved_actions = [str(a) for a in raw_actions] if isinstance(raw_actions, list) else ["export_markdown"]
         elif isinstance(resumed_data, str):
             if resumed_data in ("approved", "approve"):
                 approval_status = "approved"
