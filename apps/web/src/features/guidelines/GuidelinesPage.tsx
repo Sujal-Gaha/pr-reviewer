@@ -90,8 +90,8 @@ export function GuidelinesPage() {
     <div className="space-y-6 flex-1 flex flex-col">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-white tracking-tight">Coding Guidelines</h2>
-          <p className="text-xs text-slate-400 mt-1">
+          <h2 className="text-xl font-bold text-foreground tracking-tight">Coding Guidelines</h2>
+          <p className="text-xs text-muted-foreground mt-1">
             Manage repository coding standards and style rules embedded into ChromaDB for specialist guidance.
           </p>
         </div>
@@ -114,18 +114,18 @@ export function GuidelinesPage() {
       {isLoading ? (
         <div className="space-y-3 animate-pulse">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-20 bg-slate-900/60 border border-slate-800 rounded-xl" />
+            <div key={i} className="h-20 bg-card/60 border border-border rounded-xl" />
           ))}
         </div>
       ) : isError ? (
         <Card>
           <CardContent className="text-center py-8">
-            <p className="text-sm text-rose-300">Failed to load guidelines from server.</p>
+            <p className="text-sm text-rose-800 dark:text-rose-300">Failed to load guidelines from server.</p>
           </CardContent>
         </Card>
       ) : !guidelines || guidelines.length === 0 ? (
         <Card className="flex-1 flex flex-col items-center justify-center py-16 text-center border-dashed">
-          <div className="h-12 w-12 rounded-full bg-slate-800/80 flex items-center justify-center text-slate-400 mb-3 border border-slate-700">
+          <div className="h-12 w-12 rounded-full bg-secondary/80 flex items-center justify-center text-muted-foreground mb-3 border border-border">
             <svg
               className="w-6 h-6"
               fill="none"
@@ -141,7 +141,7 @@ export function GuidelinesPage() {
               />
             </svg>
           </div>
-          <CardTitle className="text-base text-slate-200">No Guidelines Registered</CardTitle>
+          <CardTitle className="text-base text-foreground">No Guidelines Registered</CardTitle>
           <CardDescription className="max-w-md mt-1 mb-5">
             Add team coding standards or architectural guidelines. They will be parsed into rule chunks and indexed for
             semantic retrieval during code reviews.
@@ -160,21 +160,21 @@ export function GuidelinesPage() {
               : "Indexed";
 
             return (
-              <Card key={g.id} className="hover:border-slate-700 transition">
+              <Card key={g.id} className="hover:border-ring/50 transition">
                 <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="space-y-1.5 flex-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h4 className="text-base font-semibold text-white truncate">{g.title}</h4>
+                      <h4 className="text-base font-semibold text-foreground truncate">{g.title}</h4>
                       <Badge variant={g.category}>{g.category}</Badge>
-                      <span className="text-xs font-mono text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-500/40">
+                      <span className="text-xs font-mono text-primary bg-primary/10 px-2 py-0.5 rounded border border-primary/40">
                         {g.chunk_count} {g.chunk_count === 1 ? "Rule Chunk" : "Rule Chunks"}
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-2 text-xs text-slate-400">
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
                       <span>Indexed: {dateStr}</span>
                       <span>•</span>
-                      <span className="font-mono text-slate-400 truncate max-w-sm">ID: {g.id}</span>
+                      <span className="font-mono text-muted-foreground truncate max-w-sm">ID: {g.id}</span>
                     </div>
                   </div>
 
@@ -218,14 +218,14 @@ export function GuidelinesPage() {
           />
 
           <div>
-            <label htmlFor="guideline-category" className="text-xs font-medium text-slate-300 block mb-1.5">
+            <label htmlFor="guideline-category" className="text-xs font-medium text-foreground/80 block mb-1.5">
               Primary Specialty Category
             </label>
             <select
               id="guideline-category"
               value={category}
               onChange={(e) => setCategory(e.target.value as FindingCategory)}
-              className="w-full bg-slate-900 border border-slate-700 text-slate-200 text-sm rounded-lg px-3.5 py-2 min-h-[38px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+              className="w-full bg-card border border-border text-foreground text-sm rounded-lg px-3.5 py-2 min-h-[38px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <option value="maintainability">Maintainability</option>
               <option value="security">Security</option>
@@ -235,7 +235,7 @@ export function GuidelinesPage() {
 
           <div>
             <div className="flex items-center justify-end mb-1">
-              <label className="text-xs text-emerald-400 hover:text-emerald-300 cursor-pointer font-medium focus-within:ring-2 focus-within:ring-emerald-500 rounded px-1">
+              <label className="text-xs text-primary hover:text-primary/80 cursor-pointer font-medium focus-within:ring-2 focus-within:ring-ring rounded px-1">
                 Upload .md file
                 <input type="file" accept=".md,.txt,text/markdown" className="sr-only" onChange={handleFileUpload} />
               </label>
@@ -272,7 +272,7 @@ export function GuidelinesPage() {
           maxWidth="2xl"
         >
           <div className="space-y-4">
-            <div className="bg-slate-950 p-4 rounded-xl border border-slate-800">
+            <div className="bg-background p-4 rounded-xl border border-border">
               <Markdown content={inspectGuideline.content} />
             </div>
 

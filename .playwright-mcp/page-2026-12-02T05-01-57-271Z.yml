@@ -1,0 +1,30 @@
+- generic [ref=e3]:
+  - link "Skip to content" [ref=e4] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=e5]:
+    - generic [ref=e6]:
+      - generic [aria-hidden] [ref=e7]: PR
+      - generic [ref=e8]:
+        - heading "AI Pull Request Reviewer" [level=1] [ref=e9]
+        - paragraph [ref=e10]: Parallel specialist review engine with human approval barrier
+    - generic [ref=e11]:
+      - navigation "Main Navigation" [ref=e12]:
+        - link "Reviews" [ref=e13] [cursor=pointer]:
+          - /url: /
+        - link "Guidelines" [ref=e14] [cursor=pointer]:
+          - /url: /guidelines
+      - button "Dark mode" [active] [pressed] [ref=e15] [cursor=pointer]
+  - main [ref=e19]:
+    - generic [ref=e20]:
+      - generic [ref=e21]:
+        - generic [ref=e36]: API backend offline or unreachable
+        - generic [ref=e39]: Disconnected
+      - generic [ref=e23]:
+        - generic [ref=e24]:
+          - heading "Review Sessions" [level=2] [ref=e25]
+          - paragraph [ref=e26]: Track automated parallel specialist reviews, risk assessments, and human gate approvals.
+        - button "Start New Review" [ref=e27] [cursor=pointer]
+      - generic [ref=e41]:
+        - paragraph [ref=e42]: Failed to load review sessions from API.
+        - button "Try Again" [ref=e43] [cursor=pointer]
+  - contentinfo [ref=e34]: AI Pull Request Reviewer · Parallel Specialist Graph with Checkpointed Human Gate

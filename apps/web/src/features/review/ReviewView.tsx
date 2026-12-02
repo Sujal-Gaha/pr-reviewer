@@ -64,9 +64,9 @@ export function ReviewView() {
   if (isLoading) {
     return (
       <div className="space-y-6 animate-pulse">
-        <div className="h-20 bg-slate-900/60 border border-slate-800 rounded-xl" />
-        <div className="h-32 bg-slate-900/60 border border-slate-800 rounded-xl" />
-        <div className="h-64 bg-slate-900/60 border border-slate-800 rounded-xl" />
+        <div className="h-20 bg-card/60 border border-border rounded-xl" />
+        <div className="h-32 bg-card/60 border border-border rounded-xl" />
+        <div className="h-64 bg-card/60 border border-border rounded-xl" />
       </div>
     );
   }
@@ -75,8 +75,8 @@ export function ReviewView() {
     return (
       <Card className="my-8">
         <CardContent className="py-12 text-center">
-          <h3 className="text-base font-semibold text-rose-300">Review session not found</h3>
-          <p className="text-xs text-slate-400 mt-1 mb-4">
+          <h3 className="text-base font-semibold text-rose-800 dark:text-rose-300">Review session not found</h3>
+          <p className="text-xs text-muted-foreground mt-1 mb-4">
             The requested review session may not exist or the API server is unavailable.
           </p>
           <div className="flex items-center justify-center gap-3">
@@ -100,18 +100,18 @@ export function ReviewView() {
   return (
     <div className="space-y-6 flex-1 flex flex-col">
       {/* Top Header */}
-      <div className="bg-slate-900/60 border border-slate-800/90 rounded-2xl p-5 shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-card/60 border border-border/90 rounded-2xl p-5 shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1.5 min-w-0">
-          <div className="flex items-center gap-2 text-xs text-slate-400">
-            <Link to="/" className="hover:text-emerald-400 transition font-medium">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <Link to="/" className="hover:text-primary transition font-medium">
               ← Reviews
             </Link>
             <span>/</span>
-            <span className="font-mono text-slate-300">{review.id.slice(0, 8)}</span>
+            <span className="font-mono text-foreground/80">{review.id.slice(0, 8)}</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="text-xl font-bold text-white tracking-tight truncate max-w-xl">{review.title}</h2>
+            <h2 className="text-xl font-bold text-foreground tracking-tight truncate max-w-xl">{review.title}</h2>
             <Badge variant={review.status}>{review.status.replace("_", " ")}</Badge>
             {review.risk_score && <Badge variant={review.risk_score as Severity}>Risk: {review.risk_score}</Badge>}
           </div>
@@ -122,7 +122,7 @@ export function ReviewView() {
             <Button
               variant="primary"
               onClick={() => setIsApprovalModalOpen(true)}
-              className="bg-purple-600 hover:bg-purple-500 shadow-md shadow-purple-600/20 animate-pulse"
+              className="shadow-md shadow-primary/20 animate-pulse"
             >
               <svg
                 className="w-4 h-4 mr-1.5"
@@ -198,7 +198,7 @@ export function ReviewView() {
                 aria-label="Filter by Severity"
                 value={severityFilter}
                 onChange={(e) => setSeverityFilter(e.target.value as Severity | "all")}
-                className="bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-lg px-2.5 py-1.5 min-h-[36px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                className="bg-card border border-border text-foreground text-xs rounded-lg px-2.5 py-1.5 min-h-[36px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <option value="all">All Severities</option>
                 <option value="critical">Critical</option>
@@ -213,7 +213,7 @@ export function ReviewView() {
                 aria-label="Filter by Category"
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value as FindingCategory | "all")}
-                className="bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-lg px-2.5 py-1.5 min-h-[36px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                className="bg-card border border-border text-foreground text-xs rounded-lg px-2.5 py-1.5 min-h-[36px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <option value="all">All Categories</option>
                 <option value="correctness">Correctness</option>
@@ -227,8 +227,8 @@ export function ReviewView() {
         {/* Tab 1: Findings List */}
         {activeTab === "findings" ? (
           filteredFindings.length === 0 ? (
-            <div className="bg-slate-900/40 border border-slate-800 rounded-xl p-12 text-center">
-              <p className="text-sm text-slate-400">
+            <div className="bg-card/40 border border-border rounded-xl p-12 text-center">
+              <p className="text-sm text-muted-foreground">
                 {allFindings.length === 0
                   ? "No findings discovered for this review session."
                   : "No findings match the active severity/category filter."}

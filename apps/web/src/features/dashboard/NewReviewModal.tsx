@@ -146,10 +146,10 @@ export function NewReviewModal({ isOpen, onClose }: NewReviewModalProps) {
 
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label htmlFor="raw-diff-input" className="text-xs font-medium text-slate-300">
+                <label htmlFor="raw-diff-input" className="text-xs font-medium text-foreground/80">
                   Unified Diff Content
                 </label>
-                <label className="text-xs text-emerald-400 hover:text-emerald-300 cursor-pointer font-medium focus-within:ring-2 focus-within:ring-emerald-500 rounded px-1">
+                <label className="text-xs text-primary hover:text-primary/80 cursor-pointer font-medium focus-within:ring-2 focus-within:ring-ring rounded px-1">
                   Upload .diff / .patch file
                   <input type="file" accept=".diff,.patch,text/plain" className="sr-only" onChange={handleFileUpload} />
                 </label>
@@ -162,7 +162,7 @@ export function NewReviewModal({ isOpen, onClose }: NewReviewModalProps) {
                 placeholder="diff --git a/app.py b/app.py&#10;index 123..456 100644&#10;--- a/app.py&#10;+++ b/app.py&#10;@@ -10,4 +10,5 @@..."
                 required
               />
-              <p className="text-[11px] text-slate-400 mt-1">
+              <p className="text-[11px] text-muted-foreground mt-1">
                 Any API keys, passwords, or cloud credentials will be scrubbed automatically with [REDACTED_SECRET].
               </p>
             </div>
@@ -193,11 +193,11 @@ export function NewReviewModal({ isOpen, onClose }: NewReviewModalProps) {
             />
 
             <div className="relative flex py-2 items-center">
-              <div className="flex-grow border-t border-slate-800" />
-              <span className="flex-shrink mx-3 text-xs text-slate-400 uppercase font-semibold">
+              <div className="flex-grow border-t border-border" />
+              <span className="flex-shrink mx-3 text-xs text-muted-foreground uppercase font-semibold">
                 Or Enter Explicit Coordinates
               </span>
-              <div className="flex-grow border-t border-slate-800" />
+              <div className="flex-grow border-t border-border" />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

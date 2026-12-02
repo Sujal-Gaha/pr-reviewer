@@ -104,15 +104,15 @@ export function Modal({
         aria-labelledby={titleId}
         aria-describedby={description ? descId : undefined}
         tabIndex={-1}
-        className={`w-full ${maxWidthStyles} bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl shadow-black text-slate-100 overflow-hidden focus:outline-none`}
+        className={`w-full ${maxWidthStyles} bg-card border border-border/80 rounded-2xl shadow-2xl shadow-black text-foreground overflow-hidden focus:outline-none`}
       >
-        <div className="p-6 border-b border-slate-800 flex items-start justify-between gap-4">
+        <div className="p-6 border-b border-border flex items-start justify-between gap-4">
           <div>
-            <h2 id={titleId} className="text-lg font-semibold text-white leading-tight">
+            <h2 id={titleId} className="text-lg font-semibold text-foreground leading-tight">
               {title}
             </h2>
             {description && (
-              <p id={descId} className="text-xs text-slate-400 mt-1 leading-normal">
+              <p id={descId} className="text-xs text-muted-foreground mt-1 leading-normal">
                 {description}
               </p>
             )}
@@ -122,7 +122,7 @@ export function Modal({
             onClick={onClose}
             disabled={isLoading}
             aria-label="Close dialog"
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-50"
+            className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
           >
             <svg
               className="w-5 h-5"

@@ -48,7 +48,7 @@ function renderTextWithRedactedBadge(text: string): React.ReactNode {
 
 export function Markdown({ content, className = "" }: MarkdownProps) {
   return (
-    <div className={`prose prose-invert max-w-none text-sm text-slate-200 leading-relaxed ${className}`}>
+    <div className={`prose max-w-none text-sm text-foreground leading-relaxed ${className}`}>
       <ReactMarkdown
         skipHtml={true}
         remarkPlugins={[remarkGfm]}
@@ -60,7 +60,7 @@ export function Markdown({ content, className = "" }: MarkdownProps) {
               href={href}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-emerald-400 hover:text-emerald-300 underline font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded"
+              className="text-primary hover:text-primary/80 underline font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
             >
               {children}
             </a>
@@ -88,7 +88,7 @@ export function Markdown({ content, className = "" }: MarkdownProps) {
             if (isInline) {
               return (
                 <code
-                  className="bg-slate-800 text-emerald-300 px-1.5 py-0.5 rounded text-xs font-mono border border-slate-700/60"
+                  className="bg-secondary text-primary px-1.5 py-0.5 rounded text-xs font-mono border border-border/60"
                   {...props}
                 >
                   {children}
@@ -102,23 +102,21 @@ export function Markdown({ content, className = "" }: MarkdownProps) {
             );
           },
           pre: ({ children }) => (
-            <pre className="bg-slate-950 border border-slate-800 rounded-xl p-4 my-3 overflow-x-auto text-xs font-mono text-slate-200">
+            <pre className="bg-background border border-border rounded-xl p-4 my-3 overflow-x-auto text-xs font-mono text-foreground">
               {children}
             </pre>
           ),
           table: ({ children }) => (
-            <div className="overflow-x-auto my-3 border border-slate-800 rounded-lg">
+            <div className="overflow-x-auto my-3 border border-border rounded-lg">
               <table className="w-full text-left text-xs border-collapse">{children}</table>
             </div>
           ),
           th: ({ children }) => (
-            <th className="bg-slate-900 border-b border-slate-800 px-3 py-2 text-slate-300 font-semibold">
-              {children}
-            </th>
+            <th className="bg-card border-b border-border px-3 py-2 text-foreground/80 font-semibold">{children}</th>
           ),
-          td: ({ children }) => <td className="border-b border-slate-800/60 px-3 py-2 text-slate-300">{children}</td>,
+          td: ({ children }) => <td className="border-b border-border/60 px-3 py-2 text-foreground/80">{children}</td>,
           blockquote: ({ children }) => (
-            <blockquote className="border-l-4 border-emerald-500/60 bg-emerald-950/20 px-4 py-2 my-2 rounded-r text-slate-300 italic text-xs">
+            <blockquote className="border-l-4 border-primary/60 bg-primary/5 px-4 py-2 my-2 rounded-r text-foreground/80 italic text-xs">
               {children}
             </blockquote>
           ),
