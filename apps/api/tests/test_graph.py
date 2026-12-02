@@ -202,9 +202,7 @@ async def test_graph_termination_bounded_steps(clean_diff: str) -> None:
 
         # 2. Resume through finish
         resume_cmd = ReviewAdvanceCommand(action="approve")
-        async for chunk in graph.astream(
-            Command[Any](resume=resume_cmd), config=config, stream_mode="updates"
-        ):
+        async for chunk in graph.astream(Command[Any](resume=resume_cmd), config=config, stream_mode="updates"):
             if isinstance(chunk, dict):
                 for node_name in chunk:
                     node_steps.append(str(node_name))

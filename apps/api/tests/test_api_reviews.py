@@ -110,9 +110,7 @@ async def test_full_review_lifecycle(api_client: httpx.AsyncClient, clean_diff: 
 async def test_stream_review_events(api_client: httpx.AsyncClient, clean_diff: str) -> None:
     """GET /api/reviews/{id}/stream streams node progress and findings as Server-Sent Events."""
     # 1. Create review
-    create_res = await api_client.post(
-        "/api/reviews", json={"raw_diff": clean_diff, "title": "Stream Test PR"}
-    )
+    create_res = await api_client.post("/api/reviews", json={"raw_diff": clean_diff, "title": "Stream Test PR"})
     assert create_res.status_code == 201
     review_id = create_res.json()["id"]
 

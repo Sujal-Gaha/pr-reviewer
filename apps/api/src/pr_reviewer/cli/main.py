@@ -252,7 +252,10 @@ def review(
     ] = False,
     auto_approve: Annotated[
         bool,
-        typer.Option("--auto-approve", help="Automatically approve human approval gate and resume"),
+        typer.Option(
+            "--auto-approve",
+            help="Automatically approve human approval gate and resume",
+        ),
     ] = False,
 ) -> None:
     """Analyze a diff and produce a structured review report."""
@@ -336,9 +339,7 @@ def resume(
     active_checkpoint = checkpoint_path or settings.checkpoint_path
 
     if not Path(active_checkpoint).exists():
-        console.print(
-            f"[bold red]Error: Checkpoint database '{active_checkpoint}' does not exist.[/bold red]"
-        )
+        console.print(f"[bold red]Error: Checkpoint database '{active_checkpoint}' does not exist.[/bold red]")
         raise typer.Exit(code=1)
 
     reviewer_model = _resolve_reviewer_model(model, use_fake=False)

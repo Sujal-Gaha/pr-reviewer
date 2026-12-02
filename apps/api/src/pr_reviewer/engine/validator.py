@@ -100,9 +100,7 @@ class LocationValidator:
 
             # Case 2: Check overlap with modified lines
             overlapping_modified = [
-                line
-                for line in range(draft.line_start, draft.line_end + 1)
-                if target_diff.is_line_modified(line)
+                line for line in range(draft.line_start, draft.line_end + 1) if target_diff.is_line_modified(line)
             ]
 
             if overlapping_modified:

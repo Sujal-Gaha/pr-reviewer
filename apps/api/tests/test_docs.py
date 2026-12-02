@@ -117,9 +117,7 @@ def test_evaluation_mandatory_headings() -> None:
 
     for heading in mandatory_headings:
         pattern = rf"(?m)^#+\s+{re.escape(heading)}"
-        assert re.search(pattern, eval_content), (
-            f"Missing mandatory heading '{heading}' in docs/evaluation.md"
-        )
+        assert re.search(pattern, eval_content), f"Missing mandatory heading '{heading}' in docs/evaluation.md"
 
 
 def test_readme_sample_io_and_links() -> None:
@@ -149,9 +147,7 @@ def test_web_routes_documented() -> None:
 
     for path in route_paths:
         normalized_path = "/" + path.lstrip("/") if path != "*" else "*"
-        assert normalized_path in readme_content or path in readme_content, (
-            f"Web route '{path}' missing from README.md"
-        )
+        assert normalized_path in readme_content or path in readme_content, f"Web route '{path}' missing from README.md"
         assert normalized_path in arch_content or path in arch_content, (
             f"Web route '{path}' missing from architecture.md"
         )
