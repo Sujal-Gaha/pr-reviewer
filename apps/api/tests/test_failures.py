@@ -10,6 +10,7 @@ from pathlib import Path
 
 import httpx
 import pytest
+from scripted_chat import ScriptedChatModel
 
 from pr_reviewer.diff.parser import read_diff_file
 from pr_reviewer.diff.schemas import FileDiff, Hunk, ReviewContext
@@ -78,36 +79,24 @@ async def test_failure_invalid_model_output(
 ) -> None:
     """Test that corrupted or unparseable model output exhausts all retries and raises LLMOutputError."""
     # 1. Test with OllamaReviewerModel exhausting retries on unparseable garbage output
-    call_attempts = 0
+    max_retries = 2
+    # Always return corrupted JSON that violates the schema
+    chat = ScriptedChatModel(
+        messages=iter([]),
+        script=["INTERNAL SERVER ERROR / MALFORMED OUTPUT {[[}}"] * (max_retries + 1),
+    )
+    ollama_model = OllamaReviewerModel(max_retries=max_retries, chat=chat)
 
-    def unparseable_handler(request: httpx.Request) -> httpx.Response:
-        nonlocal call_attempts
-        call_attempts += 1
-        # Always return corrupted JSON that violates schema
-        return httpx.Response(
-            200,
-            json={
-                "message": {
-                    "role": "assistant",
-                    "content": "INTERNAL SERVER ERROR / MALFORMED OUTPUT {[[}}",
-                }
-            },
+    with pytest.raises(LLMOutputError) as exc_info:
+        await ollama_model.review_specialist(
+            category=FindingCategory.CORRECTNESS,
+            file_diff=dummy_file_diff,
+            context=dummy_context,
         )
 
-    transport = httpx.MockTransport(unparseable_handler)
-    max_retries = 2
-
-    async with OllamaReviewerModel(max_retries=max_retries, transport=transport) as ollama_model:
-        with pytest.raises(LLMOutputError) as exc_info:
-            await ollama_model.review_specialist(
-                category=FindingCategory.CORRECTNESS,
-                file_diff=dummy_file_diff,
-                context=dummy_context,
-            )
-
-        assert exc_info.value.status_code == 502
-        assert exc_info.value.code == "llm_output_error"
-        assert call_attempts == max_retries + 1
+    assert exc_info.value.status_code == 502
+    assert exc_info.value.code == "llm_output_error"
+    assert len(chat.calls) == max_retries + 1
 
     # 2. Test with FakeReviewerModel should_fail_output flag
     fake_model = FakeReviewerModel(should_fail_output=True)
@@ -134,26 +123,20 @@ async def test_failure_timeout(
 ) -> None:
     """Test that LLM request timeout triggers cancellation and raises LLMUnavailableError."""
 
-    # 1. Test with OllamaReviewerModel timeout simulation via MockTransport
-    def timeout_handler(request: httpx.Request) -> httpx.Response:
-        raise httpx.ReadTimeout(
-            "The read operation timed out",
-            request=request,
+    # 1. Test with OllamaReviewerModel timeout simulation via a chat model that times out
+    chat = ScriptedChatModel(messages=iter([]), script=[httpx.ReadTimeout("The read operation timed out")])
+    ollama_model = OllamaReviewerModel(timeout_seconds=0.1, chat=chat)
+
+    with pytest.raises(LLMUnavailableError) as exc_info:
+        await ollama_model.review_specialist(
+            category=FindingCategory.SECURITY,
+            file_diff=dummy_file_diff,
+            context=dummy_context,
         )
 
-    transport = httpx.MockTransport(timeout_handler)
-
-    async with OllamaReviewerModel(timeout_seconds=0.1, transport=transport) as ollama_model:
-        with pytest.raises(LLMUnavailableError) as exc_info:
-            await ollama_model.review_specialist(
-                category=FindingCategory.SECURITY,
-                file_diff=dummy_file_diff,
-                context=dummy_context,
-            )
-
-        assert exc_info.value.status_code == 503
-        assert exc_info.value.code == "llm_unavailable"
-        assert "timed out" in exc_info.value.detail.lower()
+    assert exc_info.value.status_code == 503
+    assert exc_info.value.code == "llm_unavailable"
+    assert "timed out" in exc_info.value.detail.lower()
 
     # 2. Test with FakeReviewerModel should_timeout flag
     fake_model = FakeReviewerModel(should_timeout=True)
@@ -180,22 +163,19 @@ async def test_failure_connection_refused(
 ) -> None:
     """Test that connection failure to Ollama raises LLMUnavailableError."""
 
-    def connection_error_handler(request: httpx.Request) -> httpx.Response:
-        raise httpx.ConnectError("Connection refused by target machine", request=request)
+    chat = ScriptedChatModel(messages=iter([]), script=[httpx.ConnectError("Connection refused by target machine")])
+    ollama_model = OllamaReviewerModel(chat=chat)
 
-    transport = httpx.MockTransport(connection_error_handler)
+    with pytest.raises(LLMUnavailableError) as exc_info:
+        await ollama_model.review_specialist(
+            category=FindingCategory.MAINTAINABILITY,
+            file_diff=dummy_file_diff,
+            context=dummy_context,
+        )
 
-    async with OllamaReviewerModel(transport=transport) as ollama_model:
-        with pytest.raises(LLMUnavailableError) as exc_info:
-            await ollama_model.review_specialist(
-                category=FindingCategory.MAINTAINABILITY,
-                file_diff=dummy_file_diff,
-                context=dummy_context,
-            )
-
-        assert exc_info.value.status_code == 503
-        assert exc_info.value.code == "llm_unavailable"
-        assert "unavailable" in exc_info.value.detail.lower()
+    assert exc_info.value.status_code == 503
+    assert exc_info.value.code == "llm_unavailable"
+    assert "unavailable" in exc_info.value.detail.lower()
 
 
 # ---------------------------------------------------------------------------

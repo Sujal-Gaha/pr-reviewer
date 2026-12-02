@@ -1,14 +1,16 @@
 """Comprehensive test suite for ReviewerModel protocol, FakeReviewerModel, and OllamaReviewerModel."""
 
+import asyncio
 import json
 
-import httpx
 import pytest
+from langchain_ollama import ChatOllama
+from scripted_chat import ScriptedChatModel
 
 from pr_reviewer.diff.redactor import REDACTION_MARKER
 from pr_reviewer.diff.schemas import FileDiff, Hunk, ReviewContext
 from pr_reviewer.llm.fake import FakeReviewerModel
-from pr_reviewer.llm.ollama import SPECIALIST_OUTPUT_SCHEMA, OllamaReviewerModel
+from pr_reviewer.llm.ollama import OllamaReviewerModel
 from pr_reviewer.llm.prompts import (
     format_file_diff_for_prompt,
     split_file_diff_into_chunks,
@@ -300,8 +302,21 @@ async def test_fake_model_canned_overrides(
 
 
 # ---------------------------------------------------------------------------
-# 3. OllamaReviewerModel Mocked HTTP Tests
+# 3. OllamaReviewerModel Tests (scripted chat model, no live LLM)
 # ---------------------------------------------------------------------------
+
+
+def test_default_chat_is_configured_chat_ollama() -> None:
+    """Verify the default chat model is a ChatOllama carrying the configured generation settings."""
+    model = OllamaReviewerModel(base_url="http://localhost:11434/", model="qwen2.5-coder:7b", num_ctx=8192)
+
+    chat = model._chat
+    assert isinstance(chat, ChatOllama)
+    assert chat.model == "qwen2.5-coder:7b"
+    assert chat.base_url == "http://localhost:11434"
+    assert chat.num_ctx == 8192
+    assert chat.num_predict == 1536
+    assert chat.temperature == 0.1
 
 
 @pytest.mark.asyncio
@@ -309,49 +324,35 @@ async def test_ollama_model_successful_specialist_review(
     clean_file_diff: FileDiff,
     review_context: ReviewContext,
 ) -> None:
-    """Verify OllamaReviewerModel successfully parses structured findings from JSON response."""
-    expected_response_json = {
-        "model": "qwen2.5-coder:7b",
-        "message": {
-            "role": "assistant",
-            "content": json.dumps(
+    """Verify OllamaReviewerModel turns structured model output into finding drafts."""
+    response = json.dumps(
+        {
+            "findings": [
                 {
-                    "findings": [
-                        {
-                            "category": "correctness",
-                            "severity": "medium",
-                            "file_path": "src/math_ops.py",
-                            "line_start": 3,
-                            "line_end": 3,
-                            "title": "Missing zero division check",
-                            "description": "Possible arithmetic error under specific conditions.",
-                            "suggestion": "Add validation guard before calculation.",
-                            "code_snippet": "return x * x",
-                        }
-                    ]
+                    "category": "correctness",
+                    "severity": "medium",
+                    "file_path": "src/math_ops.py",
+                    "line_start": 3,
+                    "line_end": 3,
+                    "title": "Missing zero division check",
+                    "description": "Possible arithmetic error under specific conditions.",
+                    "suggestion": "Add validation guard before calculation.",
+                    "code_snippet": "return x * x",
                 }
-            ),
-        },
-        "done": True,
-    }
+            ]
+        }
+    )
+    chat = ScriptedChatModel(messages=iter([]), script=[response])
+    model = OllamaReviewerModel(chat=chat)
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        assert request.url.path == "/api/chat"
-        req_data = json.loads(request.content)
-        assert req_data["model"] == "qwen2.5-coder:7b"
-        assert req_data["format"] == SPECIALIST_OUTPUT_SCHEMA
-        assert req_data["options"]["num_ctx"] == 8192
-        assert req_data["stream"] is True
-        return httpx.Response(200, json=expected_response_json)
+    findings = await model.review_specialist(
+        category=FindingCategory.CORRECTNESS,
+        file_diff=clean_file_diff,
+        context=review_context,
+    )
 
-    transport = httpx.MockTransport(handler)
-    async with OllamaReviewerModel(transport=transport) as model:
-        findings = await model.review_specialist(
-            category=FindingCategory.CORRECTNESS,
-            file_diff=clean_file_diff,
-            context=review_context,
-        )
-
+    assert len(chat.calls) == 1
+    assert [message.type for message in chat.calls[0]] == ["system", "human"]
     assert len(findings) == 1
     assert findings[0].category == FindingCategory.CORRECTNESS
     assert findings[0].severity == Severity.MEDIUM
@@ -359,82 +360,132 @@ async def test_ollama_model_successful_specialist_review(
 
 
 @pytest.mark.asyncio
-async def test_ollama_model_markdown_code_fences_stripped(
+async def test_ollama_model_normalizes_lenient_model_output(
     clean_file_diff: FileDiff,
     review_context: ReviewContext,
 ) -> None:
-    """Verify OllamaReviewerModel strips ```json markdown fences if emitted by the LLM."""
-    inner_json = json.dumps(
+    """Verify casing drift, a missing category/file_path and a zero end line are repaired from the context."""
+    response = json.dumps(
         {
             "findings": [
                 {
-                    "category": "maintainability",
-                    "severity": "low",
-                    "file_path": "src/math_ops.py",
-                    "line_start": 2,
-                    "line_end": 2,
-                    "title": "Useless comment",
-                    "description": "Comment restates code.",
+                    "severity": " HIGH ",
+                    "line_start": 7,
+                    "line_end": 0,
+                    "title": "Unchecked input",
+                    "description": "Input reaches the query unvalidated.",
                 }
             ]
         }
     )
-    fenced_content = f"```json\n{inner_json}\n```"
+    model = OllamaReviewerModel(chat=ScriptedChatModel(messages=iter([]), script=[response]))
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(
-            200,
-            json={"message": {"role": "assistant", "content": fenced_content}},
-        )
-
-    transport = httpx.MockTransport(handler)
-    async with OllamaReviewerModel(transport=transport) as model:
-        findings = await model.review_specialist(
-            category=FindingCategory.MAINTAINABILITY,
-            file_diff=clean_file_diff,
-            context=review_context,
-        )
+    findings = await model.review_specialist(
+        category=FindingCategory.SECURITY,
+        file_diff=clean_file_diff,
+        context=review_context,
+    )
 
     assert len(findings) == 1
-    assert findings[0].title == "Useless comment"
+    assert findings[0].category == FindingCategory.SECURITY
+    assert findings[0].severity == Severity.HIGH
+    assert findings[0].file_path == clean_file_diff.filename
+    assert (findings[0].line_start, findings[0].line_end) == (7, 7)
 
 
 @pytest.mark.asyncio
-async def test_ollama_model_retries_and_recovers_on_corrupted_first_response(
+async def test_ollama_model_retries_with_corrective_feedback_and_recovers(
     clean_file_diff: FileDiff,
     review_context: ReviewContext,
 ) -> None:
-    """Verify OllamaReviewerModel retries when receiving corrupted JSON and succeeds if subsequent attempt is valid."""
-    attempt_count = 0
+    """Verify a malformed first response is retried with the bad output and the error fed back to the model."""
+    valid_json = json.dumps(
+        {
+            "overall_risk": "low",
+            "score": 95,
+            "executive_summary": "Passed after retry.",
+            "key_recommendations": [],
+            "category_breakdown": {},
+        }
+    )
+    chat = ScriptedChatModel(messages=iter([]), script=["not-valid-json", valid_json])
+    model = OllamaReviewerModel(max_retries=2, chat=chat)
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        nonlocal attempt_count
-        attempt_count += 1
-        if attempt_count == 1:
-            # Corrupted malformed JSON on first try
-            return httpx.Response(
-                200,
-                json={"message": {"role": "assistant", "content": "not-valid-json"}},
-            )
-        # Valid JSON on second try
-        valid_json = json.dumps(
-            {
-                "overall_risk": "low",
-                "score": 95,
-                "executive_summary": "Passed after retry.",
-                "key_recommendations": [],
-                "category_breakdown": {},
-            }
-        )
-        return httpx.Response(200, json={"message": {"role": "assistant", "content": valid_json}})
+    summary = await model.synthesize_report(review_context=review_context, findings=[])
 
-    transport = httpx.MockTransport(handler)
-    async with OllamaReviewerModel(max_retries=2, transport=transport) as model:
-        summary = await model.synthesize_report(review_context=review_context, findings=[])
-
-    assert attempt_count == 2
+    assert len(chat.calls) == 2
+    first_call, retry_call = chat.calls
+    assert len(retry_call) == len(first_call) + 2
+    assert retry_call[-2].type == "ai"
+    assert retry_call[-2].content == "not-valid-json"
+    assert "failed schema validation" in str(retry_call[-1].content)
     assert summary.score == 95
     assert summary.executive_summary == "Passed after retry."
+
+
+@pytest.mark.asyncio
+async def test_ollama_model_retries_when_finding_fails_draft_validation(
+    clean_file_diff: FileDiff,
+    review_context: ReviewContext,
+) -> None:
+    """Verify output that parses but cannot become a FindingDraft (end line before start) is retried."""
+    bad = json.dumps(
+        {
+            "findings": [
+                {
+                    "category": "correctness",
+                    "severity": "low",
+                    "line_start": 10,
+                    "line_end": 3,
+                    "title": "Backwards range",
+                    "description": "End line precedes start line.",
+                }
+            ]
+        }
+    )
+    chat = ScriptedChatModel(messages=iter([]), script=[bad, json.dumps({"findings": []})])
+    model = OllamaReviewerModel(max_retries=1, chat=chat)
+
+    findings = await model.review_specialist(
+        category=FindingCategory.CORRECTNESS,
+        file_diff=clean_file_diff,
+        context=review_context,
+    )
+
+    assert findings == []
+    assert len(chat.calls) == 2
+    assert "failed schema validation" in str(chat.calls[1][-1].content)
+
+
+@pytest.mark.asyncio
+async def test_ollama_model_rejects_synthesis_missing_risk_and_score(
+    review_context: ReviewContext,
+) -> None:
+    """Verify an omitted risk/score is retried, never defaulted to a clean 'low risk, 100' review."""
+    incomplete = json.dumps(
+        {
+            "executive_summary": "Critical hardcoded secret found.",
+            "key_recommendations": ["Rotate the secret."],
+            "category_breakdown": {"security": 1},
+        }
+    )
+    complete = json.dumps(
+        {
+            "overall_risk": "critical",
+            "score": 20,
+            "executive_summary": "Critical hardcoded secret found.",
+            "key_recommendations": ["Rotate the secret."],
+            "category_breakdown": {"security": 1},
+        }
+    )
+    chat = ScriptedChatModel(messages=iter([]), script=[incomplete, complete])
+    model = OllamaReviewerModel(max_retries=1, chat=chat)
+
+    summary = await model.synthesize_report(review_context=review_context, findings=[])
+
+    assert len(chat.calls) == 2
+    assert summary.overall_risk == "critical"
+    assert summary.score == 20
 
 
 def test_format_file_diff_for_prompt_uses_compact_line_ranges() -> None:
@@ -492,136 +543,71 @@ async def test_ollama_model_chunks_large_single_hunk_diff(
     assert chunks[1].hunks[0].new_start == chunks[0].hunks[0].new_lines + 1
     assert sum(c.additions for c in chunks) == 200
 
-    chunk_requests = 0
+    finding_json = json.dumps(
+        {
+            "findings": [
+                {
+                    "category": "security",
+                    "severity": "medium",
+                    "file_path": large_diff.filename,
+                    "line_start": 70,
+                    "line_end": 70,
+                    "title": "Unsafe innerHTML usage",
+                    "description": "Potential XSS risk.",
+                }
+            ]
+        }
+    )
+    script = [json.dumps({"findings": []})] * len(chunks)
+    script[1] = finding_json
+    chat = ScriptedChatModel(messages=iter([]), script=script)
+    model = OllamaReviewerModel(max_diff_chars=4000, chat=chat)
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        nonlocal chunk_requests
-        chunk_requests += 1
-        req_data = json.loads(request.content)
-        user_msg = req_data["messages"][-1]["content"]
-        assert len(user_msg) < 7000
-        if chunk_requests == 2:
-            return httpx.Response(
-                200,
-                json={
-                    "message": {
-                        "role": "assistant",
-                        "content": json.dumps(
-                            {
-                                "findings": [
-                                    {
-                                        "category": "security",
-                                        "severity": "medium",
-                                        "file_path": large_diff.filename,
-                                        "line_start": 70,
-                                        "line_end": 70,
-                                        "title": "Unsafe innerHTML usage",
-                                        "description": "Potential XSS risk.",
-                                    }
-                                ]
-                            }
-                        ),
-                    }
-                },
-            )
-        return httpx.Response(
-            200,
-            json={"message": {"role": "assistant", "content": json.dumps({"findings": []})}},
-        )
+    findings = await model.review_specialist(
+        category=FindingCategory.SECURITY,
+        file_diff=large_diff,
+        context=review_context,
+    )
 
-    transport = httpx.MockTransport(handler)
-    async with OllamaReviewerModel(max_diff_chars=4000, transport=transport) as model:
-        findings = await model.review_specialist(
-            category=FindingCategory.SECURITY,
-            file_diff=large_diff,
-            context=review_context,
-        )
-
-    assert chunk_requests == len(chunks)
+    assert len(chat.calls) == len(chunks)
+    assert all(len(str(call[-1].content)) < 7000 for call in chat.calls)
     assert len(findings) == 1
     assert findings[0].title == "Unsafe innerHTML usage"
     assert findings[0].line_start == 70
 
 
 @pytest.mark.asyncio
-async def test_ollama_model_corrective_retry_and_400_format_fallback(
+async def test_ollama_model_serializes_requests_by_default(
     clean_file_diff: FileDiff,
     review_context: ReviewContext,
 ) -> None:
-    """Verify corrective retry messages on off-schema JSON and fallback when schema format returns 400."""
-    call_formats: list[object] = []
-    attempt = 0
+    """Verify max_concurrency=1 keeps concurrent specialist calls from overlapping on the chat model."""
+    chat = ScriptedChatModel(messages=iter([]), script=[json.dumps({"findings": []})] * 3, delay=0.02)
+    model = OllamaReviewerModel(max_concurrency=1, chat=chat)
 
-    def handler(request: httpx.Request) -> httpx.Response:
-        nonlocal attempt
-        req_data = json.loads(request.content)
-        call_formats.append(req_data["format"])
-        if isinstance(req_data["format"], dict):
-            return httpx.Response(400, text="unsupported format schema")
+    results = await asyncio.gather(
+        model.review_specialist(FindingCategory.CORRECTNESS, clean_file_diff, review_context),
+        model.review_specialist(FindingCategory.SECURITY, clean_file_diff, review_context),
+        model.review_specialist(FindingCategory.MAINTAINABILITY, clean_file_diff, review_context),
+    )
 
-        attempt += 1
-        if attempt == 1:
-            return httpx.Response(
-                200,
-                json={
-                    "message": {
-                        "role": "assistant",
-                        "content": json.dumps({"component": "ConnectServerView"}),
-                    }
-                },
-            )
-        # Second attempt must include corrective feedback referencing the validation failure
-        assert any("failed JSON schema validation" in msg["content"] for msg in req_data["messages"])
-        return httpx.Response(
-            200,
-            json={"message": {"role": "assistant", "content": json.dumps({"findings": []})}},
-        )
-
-    transport = httpx.MockTransport(handler)
-    async with OllamaReviewerModel(max_retries=2, transport=transport) as model:
-        findings = await model.review_specialist(
-            category=FindingCategory.SECURITY,
-            file_diff=clean_file_diff,
-            context=review_context,
-        )
-
-    assert findings == []
-    assert isinstance(call_formats[0], dict)
-    assert call_formats[1:] == ["json", "json"]
+    assert list(results) == [[], [], []]
+    assert chat.max_active == 1
 
 
 @pytest.mark.asyncio
-async def test_ollama_model_streams_ndjson_and_serializes_requests(
+async def test_ollama_model_allows_configured_concurrency(
     clean_file_diff: FileDiff,
     review_context: ReviewContext,
 ) -> None:
-    """Verify OllamaReviewerModel accumulates NDJSON streams and serializes concurrent calls."""
-    import asyncio
+    """Verify raising max_concurrency lets specialist calls run in parallel."""
+    chat = ScriptedChatModel(messages=iter([]), script=[json.dumps({"findings": []})] * 3, delay=0.02)
+    model = OllamaReviewerModel(max_concurrency=3, chat=chat)
 
-    active_calls = 0
-    max_observed_concurrency = 0
+    await asyncio.gather(
+        model.review_specialist(FindingCategory.CORRECTNESS, clean_file_diff, review_context),
+        model.review_specialist(FindingCategory.SECURITY, clean_file_diff, review_context),
+        model.review_specialist(FindingCategory.MAINTAINABILITY, clean_file_diff, review_context),
+    )
 
-    async def handler(request: httpx.Request) -> httpx.Response:
-        nonlocal active_calls, max_observed_concurrency
-        active_calls += 1
-        max_observed_concurrency = max(max_observed_concurrency, active_calls)
-        await asyncio.sleep(0.02)
-        active_calls -= 1
-        ndjson = "\n".join(
-            [
-                json.dumps({"message": {"role": "assistant", "content": '{"find'}, "done": False}),
-                json.dumps({"message": {"role": "assistant", "content": 'ings": []}'}, "done": True}),
-            ]
-        )
-        return httpx.Response(200, content=ndjson.encode("utf-8"))
-
-    transport = httpx.MockTransport(handler)
-    async with OllamaReviewerModel(max_concurrency=1, transport=transport) as model:
-        results = await asyncio.gather(
-            model.review_specialist(FindingCategory.CORRECTNESS, clean_file_diff, review_context),
-            model.review_specialist(FindingCategory.SECURITY, clean_file_diff, review_context),
-            model.review_specialist(FindingCategory.MAINTAINABILITY, clean_file_diff, review_context),
-        )
-
-    assert list(results) == [[], [], []]
-    assert max_observed_concurrency == 1
+    assert chat.max_active > 1
