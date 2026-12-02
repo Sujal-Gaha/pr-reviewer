@@ -69,9 +69,7 @@ def _resolve_model(use_fake: bool, require_ollama: bool = False) -> ReviewerMode
             data = resp.json()
             models = [m.get("name", "") for m in data.get("models", [])]
             target = settings.ollama_model
-            model_found = any(
-                m == target or m.startswith(f"{target}:") or target.startswith(f"{m}:") for m in models
-            )
+            model_found = any(m == target or m.startswith(f"{target}:") or target.startswith(f"{m}:") for m in models)
     except Exception:
         pass
 

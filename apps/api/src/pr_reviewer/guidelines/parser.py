@@ -91,9 +91,7 @@ class GuidelineParser:
 
         return chunks
 
-    def _extract_tags(
-        self, text: str, fallback_category: FindingCategory
-    ) -> tuple[FindingCategory, Severity]:
+    def _extract_tags(self, text: str, fallback_category: FindingCategory) -> tuple[FindingCategory, Severity]:
         """Detect category and severity tags from chunk text."""
         category = fallback_category
         severity = Severity.MEDIUM

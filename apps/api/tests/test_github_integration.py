@@ -224,9 +224,7 @@ async def test_github_client_not_found() -> None:
 # =========================================================================
 
 
-def test_poster_format_executive_summary(
-    sample_summary: ReviewSummary, sample_findings: list[FindingDraft]
-) -> None:
+def test_poster_format_executive_summary(sample_summary: ReviewSummary, sample_findings: list[FindingDraft]) -> None:
     poster = GitHubReviewPoster()
     summary_md = poster.format_executive_summary(sample_summary, sample_findings)
 

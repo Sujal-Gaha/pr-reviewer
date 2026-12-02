@@ -57,11 +57,7 @@ def render_summary_panel(summary: ReviewSummary | dict[str, Any]) -> Panel:
         breakdown = summary.category_breakdown
 
     risk_style = (
-        "bold red"
-        if overall_risk in ("CRITICAL", "HIGH")
-        else "yellow"
-        if overall_risk == "MEDIUM"
-        else "green"
+        "bold red" if overall_risk in ("CRITICAL", "HIGH") else "yellow" if overall_risk == "MEDIUM" else "green"
     )
 
     header = (
@@ -93,7 +89,9 @@ def render_summary_panel(summary: ReviewSummary | dict[str, Any]) -> Panel:
     )
 
 
-def render_findings_table(findings: Sequence[Finding | FindingDraft | dict[str, Any]]) -> Table:
+def render_findings_table(
+    findings: Sequence[Finding | FindingDraft | dict[str, Any]],
+) -> Table:
     """Render structured findings table with Category, Severity, File:Line, and Title."""
     table = Table(
         title="Review Findings",
@@ -243,7 +241,10 @@ def prompt_human_approval(
         return ReviewAdvanceCommand(action="approve", approved_actions=approved_actions)
 
     elif action_input in ("r", "reject"):
-        feedback = Prompt.ask("[bold red]Rejection feedback / reason[/bold red]", default="Review rejected")
+        feedback = Prompt.ask(
+            "[bold red]Rejection feedback / reason[/bold red]",
+            default="Review rejected",
+        )
         return ReviewAdvanceCommand(action="reject", feedback=feedback, approved_actions=[])
 
     else:

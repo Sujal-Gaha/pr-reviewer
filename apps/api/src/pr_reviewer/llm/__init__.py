@@ -10,6 +10,7 @@ from pr_reviewer.llm.prompts import (
     build_specialist_messages,
     build_synthesis_messages,
     get_specialist_prompt,
+    split_file_diff_into_chunks,
 )
 from pr_reviewer.llm.protocol import ReviewerModel
 
@@ -24,4 +25,5 @@ __all__ = [
     "build_specialist_messages",
     "build_synthesis_messages",
     "get_specialist_prompt",
+    "split_file_diff_into_chunks",
 ]

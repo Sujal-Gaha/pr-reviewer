@@ -3,7 +3,7 @@
 import json
 from typing import Any
 
-from pr_reviewer.diff.schemas import FileDiff, ReviewContext
+from pr_reviewer.diff.schemas import FileDiff, Hunk, ReviewContext
 from pr_reviewer.schemas.findings import FindingCategory, FindingDraft
 
 CORRECTNESS_PROMPT = """You are a Principal Software Engineer and expert static code analyst specializing in Correctness and Software Reliability.
@@ -162,6 +162,165 @@ def get_specialist_prompt(category: FindingCategory | str) -> str:
     raise ValueError(f"Unknown finding category for specialist prompt: {category}")
 
 
+DEFAULT_MAX_DIFF_CHARS = 8000
+
+
+def _collapse_line_numbers_to_intervals(line_numbers: list[int]) -> list[tuple[int, int]]:
+    """Collapse sorted line numbers into contiguous (start, end) intervals."""
+    if not line_numbers:
+        return []
+    ordered = sorted(set(line_numbers))
+    intervals: list[tuple[int, int]] = []
+    start = prev = ordered[0]
+    for num in ordered[1:]:
+        if num == prev + 1:
+            prev = num
+        else:
+            intervals.append((start, prev))
+            start = prev = num
+    intervals.append((start, prev))
+    return intervals
+
+
+def _format_line_ranges(file_diff: FileDiff) -> str:
+    """Format modified line intervals compactly so large diffs do not bloat prompts."""
+    intervals = file_diff.modified_intervals or _collapse_line_numbers_to_intervals(file_diff.modified_lines)
+    if not intervals:
+        return ""
+    return ", ".join(f"{start}" if start == end else f"{start}-{end}" for start, end in intervals)
+
+
+def _split_oversized_hunk(hunk: Hunk, max_diff_chars: int) -> list[Hunk]:
+    """Split a single large hunk at line boundaries while preserving line offsets."""
+    total_chars = sum(len(line) + 1 for line in hunk.lines)
+    if total_chars <= max_diff_chars or len(hunk.lines) <= 1:
+        return [hunk]
+
+    sub_hunks: list[Hunk] = []
+    cur_old = hunk.old_start
+    cur_new = hunk.new_start
+    chunk_old_start = cur_old
+    chunk_new_start = cur_new
+    chunk_old_count = 0
+    chunk_new_count = 0
+    chunk_lines: list[str] = []
+    chunk_chars = 0
+
+    for line in hunk.lines:
+        if line.startswith("+"):
+            d_old, d_new = 0, 1
+        elif line.startswith("-"):
+            d_old, d_new = 1, 0
+        elif line.startswith("\\"):
+            d_old, d_new = 0, 0
+        else:
+            d_old, d_new = 1, 1
+
+        line_cost = len(line) + 1
+        if chunk_lines and chunk_chars + line_cost > max_diff_chars:
+            sub_hunks.append(
+                Hunk(
+                    old_start=chunk_old_start,
+                    old_lines=chunk_old_count,
+                    new_start=chunk_new_start,
+                    new_lines=chunk_new_count,
+                    lines=chunk_lines,
+                    enclosing_context=hunk.enclosing_context,
+                )
+            )
+            chunk_lines = []
+            chunk_old_start = cur_old
+            chunk_new_start = cur_new
+            chunk_old_count = 0
+            chunk_new_count = 0
+            chunk_chars = 0
+
+        chunk_lines.append(line)
+        chunk_old_count += d_old
+        chunk_new_count += d_new
+        cur_old += d_old
+        cur_new += d_new
+        chunk_chars += line_cost
+
+    if chunk_lines:
+        sub_hunks.append(
+            Hunk(
+                old_start=chunk_old_start,
+                old_lines=chunk_old_count,
+                new_start=chunk_new_start,
+                new_lines=chunk_new_count,
+                lines=chunk_lines,
+                enclosing_context=hunk.enclosing_context,
+            )
+        )
+
+    return sub_hunks
+
+
+def _build_chunk_file_diff(template: FileDiff, hunks: list[Hunk]) -> FileDiff:
+    """Construct a FileDiff chunk with accurately scoped counts and modified intervals."""
+    additions = 0
+    deletions = 0
+    modified_lines: list[int] = []
+
+    for hunk in hunks:
+        cur_new = hunk.new_start
+        for line in hunk.lines:
+            if line.startswith("+"):
+                additions += 1
+                modified_lines.append(cur_new)
+                cur_new += 1
+            elif line.startswith("-"):
+                deletions += 1
+            elif not line.startswith("\\"):
+                cur_new += 1
+
+    return FileDiff(
+        filename=template.filename,
+        old_path=template.old_path,
+        new_path=template.new_path,
+        status=template.status,
+        is_binary=template.is_binary,
+        additions=additions,
+        deletions=deletions,
+        hunks=hunks,
+        modified_lines=modified_lines,
+        modified_intervals=_collapse_line_numbers_to_intervals(modified_lines),
+    )
+
+
+def split_file_diff_into_chunks(file_diff: FileDiff, max_diff_chars: int = DEFAULT_MAX_DIFF_CHARS) -> list[FileDiff]:
+    """Split a large FileDiff into hunk-bounded chunks within max_diff_chars."""
+    if not file_diff.hunks or max_diff_chars <= 0:
+        return [file_diff]
+
+    total_chars = sum(len(line) + 1 for hunk in file_diff.hunks for line in hunk.lines)
+    if total_chars <= max_diff_chars:
+        return [file_diff]
+
+    normalized_hunks: list[Hunk] = []
+    for hunk in file_diff.hunks:
+        normalized_hunks.extend(_split_oversized_hunk(hunk, max_diff_chars))
+
+    chunks: list[FileDiff] = []
+    current_hunks: list[Hunk] = []
+    current_chars = 0
+
+    for hunk in normalized_hunks:
+        hunk_chars = sum(len(line) + 1 for line in hunk.lines) + 40
+        if current_hunks and current_chars + hunk_chars > max_diff_chars:
+            chunks.append(_build_chunk_file_diff(file_diff, current_hunks))
+            current_hunks = []
+            current_chars = 0
+        current_hunks.append(hunk)
+        current_chars += hunk_chars
+
+    if current_hunks:
+        chunks.append(_build_chunk_file_diff(file_diff, current_hunks))
+
+    return chunks
+
+
 def format_file_diff_for_prompt(file_diff: FileDiff) -> str:
     """Format a FileDiff object into a clean representation for LLM context."""
     lines = [
@@ -169,8 +328,9 @@ def format_file_diff_for_prompt(file_diff: FileDiff) -> str:
         f"Status: {file_diff.status}",
         f"Additions: +{file_diff.additions}, Deletions: -{file_diff.deletions}",
     ]
-    if file_diff.modified_lines:
-        lines.append(f"Modified line numbers in new file: {file_diff.modified_lines}")
+    line_ranges = _format_line_ranges(file_diff)
+    if line_ranges:
+        lines.append(f"Modified line ranges in new file: {line_ranges}")
 
     lines.append("\nDiff Content:")
     for hunk in file_diff.hunks:
@@ -224,8 +384,8 @@ def build_synthesis_messages(
 
     findings_payload: list[dict[str, Any]] = [
         {
-            "category": f.category.value if isinstance(f.category, FindingCategory) else str(f.category),
-            "severity": f.severity.value if hasattr(f.severity, "value") else str(f.severity),
+            "category": (f.category.value if isinstance(f.category, FindingCategory) else str(f.category)),
+            "severity": (f.severity.value if hasattr(f.severity, "value") else str(f.severity)),
             "file_path": f.file_path,
             "line_start": f.line_start,
             "line_end": f.line_end,

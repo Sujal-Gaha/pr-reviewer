@@ -185,13 +185,9 @@ class GuidelineStore:
                 "guideline_id": str(guideline_id),
                 "title": str(chunk.title),
                 "category": (
-                    chunk.category.value
-                    if isinstance(chunk.category, FindingCategory)
-                    else str(chunk.category)
+                    chunk.category.value if isinstance(chunk.category, FindingCategory) else str(chunk.category)
                 ),
-                "severity": (
-                    chunk.severity.value if isinstance(chunk.severity, Severity) else str(chunk.severity)
-                ),
+                "severity": (chunk.severity.value if isinstance(chunk.severity, Severity) else str(chunk.severity)),
             }
             # Only add primitive values to satisfy Chroma metadata constraints
             for k, v in chunk.metadata.items():

@@ -27,9 +27,7 @@ def create_app(
 ) -> FastAPI:
     """Create and configure FastAPI application instance with lifespan and error handlers."""
     app_settings = settings or get_settings()
-    effective_settings = (
-        service.settings if service is not None and hasattr(service, "settings") else app_settings
-    )
+    effective_settings = service.settings if service is not None and hasattr(service, "settings") else app_settings
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:

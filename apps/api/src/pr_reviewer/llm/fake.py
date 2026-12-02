@@ -22,7 +22,7 @@ class FakeReviewerModel:
         self,
         canned_findings: list[FindingDraft] | None = None,
         canned_summary: ReviewSummary | None = None,
-        findings_by_category: dict[FindingCategory | str, list[FindingDraft]] | None = None,
+        findings_by_category: (dict[FindingCategory | str, list[FindingDraft]] | None) = None,
         should_fail_output: bool = False,
         should_timeout: bool = False,
         delay_seconds: float = 0.0,
@@ -264,9 +264,7 @@ class FakeReviewerModel:
                                     code_snippet=clean,
                                 )
                             )
-                        elif "order_calculator" in file_diff.filename and (
-                            "discount" in clean and "> 0.5" in clean
-                        ):
+                        elif "order_calculator" in file_diff.filename and ("discount" in clean and "> 0.5" in clean):
                             findings.append(
                                 FindingDraft(
                                     category=FindingCategory.MAINTAINABILITY,
@@ -294,14 +292,12 @@ class FakeReviewerModel:
     ) -> ReviewSummary:
         """Compute summary score and risk from findings list."""
         breakdown_counter = Counter(
-            f.category.value if isinstance(f.category, FindingCategory) else str(f.category) for f in findings
+            (f.category.value if isinstance(f.category, FindingCategory) else str(f.category)) for f in findings
         )
         category_breakdown = {
             FindingCategory.CORRECTNESS.value: breakdown_counter.get(FindingCategory.CORRECTNESS.value, 0),
             FindingCategory.SECURITY.value: breakdown_counter.get(FindingCategory.SECURITY.value, 0),
-            FindingCategory.MAINTAINABILITY.value: breakdown_counter.get(
-                FindingCategory.MAINTAINABILITY.value, 0
-            ),
+            FindingCategory.MAINTAINABILITY.value: breakdown_counter.get(FindingCategory.MAINTAINABILITY.value, 0),
         }
 
         # Calculate score and risk based on severities
@@ -334,9 +330,7 @@ class FakeReviewerModel:
             if f.severity in (Severity.CRITICAL, Severity.HIGH):
                 recommendations.append(f"{f.title}: {f.suggestion or f.description}")
         if not recommendations and findings:
-            recommendations.append(
-                f"{findings[0].title}: {findings[0].suggestion or findings[0].description}"
-            )
+            recommendations.append(f"{findings[0].title}: {findings[0].suggestion or findings[0].description}")
         if not recommendations:
             recommendations.append("Code changes look clean and well-structured.")
 

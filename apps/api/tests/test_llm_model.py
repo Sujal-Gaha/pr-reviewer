@@ -8,7 +8,11 @@ import pytest
 from pr_reviewer.diff.redactor import REDACTION_MARKER
 from pr_reviewer.diff.schemas import FileDiff, Hunk, ReviewContext
 from pr_reviewer.llm.fake import FakeReviewerModel
-from pr_reviewer.llm.ollama import OllamaReviewerModel
+from pr_reviewer.llm.ollama import SPECIALIST_OUTPUT_SCHEMA, OllamaReviewerModel
+from pr_reviewer.llm.prompts import (
+    format_file_diff_for_prompt,
+    split_file_diff_into_chunks,
+)
 from pr_reviewer.llm.protocol import ReviewerModel
 from pr_reviewer.schemas.findings import (
     Finding,
@@ -113,7 +117,13 @@ def test_severity_ordering_and_comparison() -> None:
     assert Severity.CRITICAL >= Severity.CRITICAL
 
     # Test sorting: descending order puts CRITICAL first
-    unordered = [Severity.LOW, Severity.CRITICAL, Severity.MEDIUM, Severity.INFO, Severity.HIGH]
+    unordered = [
+        Severity.LOW,
+        Severity.CRITICAL,
+        Severity.MEDIUM,
+        Severity.INFO,
+        Severity.HIGH,
+    ]
     ordered = sorted(unordered, reverse=True)
     assert ordered == [
         Severity.CRITICAL,
@@ -329,7 +339,9 @@ async def test_ollama_model_successful_specialist_review(
         assert request.url.path == "/api/chat"
         req_data = json.loads(request.content)
         assert req_data["model"] == "qwen2.5-coder:7b"
-        assert req_data["format"] == "json"
+        assert req_data["format"] == SPECIALIST_OUTPUT_SCHEMA
+        assert req_data["options"]["num_ctx"] == 8192
+        assert req_data["stream"] is True
         return httpx.Response(200, json=expected_response_json)
 
     transport = httpx.MockTransport(handler)
@@ -400,7 +412,10 @@ async def test_ollama_model_retries_and_recovers_on_corrupted_first_response(
         attempt_count += 1
         if attempt_count == 1:
             # Corrupted malformed JSON on first try
-            return httpx.Response(200, json={"message": {"role": "assistant", "content": "not-valid-json"}})
+            return httpx.Response(
+                200,
+                json={"message": {"role": "assistant", "content": "not-valid-json"}},
+            )
         # Valid JSON on second try
         valid_json = json.dumps(
             {
@@ -420,3 +435,193 @@ async def test_ollama_model_retries_and_recovers_on_corrupted_first_response(
     assert attempt_count == 2
     assert summary.score == 95
     assert summary.executive_summary == "Passed after retry."
+
+
+def test_format_file_diff_for_prompt_uses_compact_line_ranges() -> None:
+    """Verify large modified_lines lists render as compact ranges rather than enumerating every line."""
+    large_diff = FileDiff(
+        filename="frontend/src/features/instances/ConnectServerView.tsx",
+        status="added",
+        additions=637,
+        deletions=0,
+        hunks=[
+            Hunk(
+                old_start=0,
+                old_lines=0,
+                new_start=1,
+                new_lines=637,
+                lines=[f"+const line{i} = {i};" for i in range(1, 638)],
+            )
+        ],
+        modified_lines=list(range(1, 638)),
+        modified_intervals=[(1, 637)],
+    )
+
+    formatted = format_file_diff_for_prompt(large_diff)
+    assert "Modified line ranges in new file: 1-637" in formatted
+    assert "[1, 2, 3" not in formatted
+
+
+@pytest.mark.asyncio
+async def test_ollama_model_chunks_large_single_hunk_diff(
+    review_context: ReviewContext,
+) -> None:
+    """Verify oversized single-hunk diffs are split into bounded chunks and findings aggregated."""
+    lines = [f"+export const item{i} = '{'x' * 60}';" for i in range(1, 201)]
+    large_diff = FileDiff(
+        filename="frontend/src/features/instances/ConnectServerView.tsx",
+        status="added",
+        additions=200,
+        deletions=0,
+        hunks=[
+            Hunk(
+                old_start=0,
+                old_lines=0,
+                new_start=1,
+                new_lines=200,
+                lines=lines,
+            )
+        ],
+        modified_lines=list(range(1, 201)),
+        modified_intervals=[(1, 200)],
+    )
+
+    chunks = split_file_diff_into_chunks(large_diff, max_diff_chars=4000)
+    assert len(chunks) >= 3
+    assert chunks[0].hunks[0].new_start == 1
+    assert chunks[1].hunks[0].new_start == chunks[0].hunks[0].new_lines + 1
+    assert sum(c.additions for c in chunks) == 200
+
+    chunk_requests = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal chunk_requests
+        chunk_requests += 1
+        req_data = json.loads(request.content)
+        user_msg = req_data["messages"][-1]["content"]
+        assert len(user_msg) < 7000
+        if chunk_requests == 2:
+            return httpx.Response(
+                200,
+                json={
+                    "message": {
+                        "role": "assistant",
+                        "content": json.dumps(
+                            {
+                                "findings": [
+                                    {
+                                        "category": "security",
+                                        "severity": "medium",
+                                        "file_path": large_diff.filename,
+                                        "line_start": 70,
+                                        "line_end": 70,
+                                        "title": "Unsafe innerHTML usage",
+                                        "description": "Potential XSS risk.",
+                                    }
+                                ]
+                            }
+                        ),
+                    }
+                },
+            )
+        return httpx.Response(
+            200,
+            json={"message": {"role": "assistant", "content": json.dumps({"findings": []})}},
+        )
+
+    transport = httpx.MockTransport(handler)
+    async with OllamaReviewerModel(max_diff_chars=4000, transport=transport) as model:
+        findings = await model.review_specialist(
+            category=FindingCategory.SECURITY,
+            file_diff=large_diff,
+            context=review_context,
+        )
+
+    assert chunk_requests == len(chunks)
+    assert len(findings) == 1
+    assert findings[0].title == "Unsafe innerHTML usage"
+    assert findings[0].line_start == 70
+
+
+@pytest.mark.asyncio
+async def test_ollama_model_corrective_retry_and_400_format_fallback(
+    clean_file_diff: FileDiff,
+    review_context: ReviewContext,
+) -> None:
+    """Verify corrective retry messages on off-schema JSON and fallback when schema format returns 400."""
+    call_formats: list[object] = []
+    attempt = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal attempt
+        req_data = json.loads(request.content)
+        call_formats.append(req_data["format"])
+        if isinstance(req_data["format"], dict):
+            return httpx.Response(400, text="unsupported format schema")
+
+        attempt += 1
+        if attempt == 1:
+            return httpx.Response(
+                200,
+                json={
+                    "message": {
+                        "role": "assistant",
+                        "content": json.dumps({"component": "ConnectServerView"}),
+                    }
+                },
+            )
+        # Second attempt must include corrective feedback referencing the validation failure
+        assert any("failed JSON schema validation" in msg["content"] for msg in req_data["messages"])
+        return httpx.Response(
+            200,
+            json={"message": {"role": "assistant", "content": json.dumps({"findings": []})}},
+        )
+
+    transport = httpx.MockTransport(handler)
+    async with OllamaReviewerModel(max_retries=2, transport=transport) as model:
+        findings = await model.review_specialist(
+            category=FindingCategory.SECURITY,
+            file_diff=clean_file_diff,
+            context=review_context,
+        )
+
+    assert findings == []
+    assert isinstance(call_formats[0], dict)
+    assert call_formats[1:] == ["json", "json"]
+
+
+@pytest.mark.asyncio
+async def test_ollama_model_streams_ndjson_and_serializes_requests(
+    clean_file_diff: FileDiff,
+    review_context: ReviewContext,
+) -> None:
+    """Verify OllamaReviewerModel accumulates NDJSON streams and serializes concurrent calls."""
+    import asyncio
+
+    active_calls = 0
+    max_observed_concurrency = 0
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal active_calls, max_observed_concurrency
+        active_calls += 1
+        max_observed_concurrency = max(max_observed_concurrency, active_calls)
+        await asyncio.sleep(0.02)
+        active_calls -= 1
+        ndjson = "\n".join(
+            [
+                json.dumps({"message": {"role": "assistant", "content": '{"find'}, "done": False}),
+                json.dumps({"message": {"role": "assistant", "content": 'ings": []}'}, "done": True}),
+            ]
+        )
+        return httpx.Response(200, content=ndjson.encode("utf-8"))
+
+    transport = httpx.MockTransport(handler)
+    async with OllamaReviewerModel(max_concurrency=1, transport=transport) as model:
+        results = await asyncio.gather(
+            model.review_specialist(FindingCategory.CORRECTNESS, clean_file_diff, review_context),
+            model.review_specialist(FindingCategory.SECURITY, clean_file_diff, review_context),
+            model.review_specialist(FindingCategory.MAINTAINABILITY, clean_file_diff, review_context),
+        )
+
+    assert list(results) == [[], [], []]
+    assert max_observed_concurrency == 1

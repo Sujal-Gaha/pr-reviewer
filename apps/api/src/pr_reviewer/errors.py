@@ -34,9 +34,7 @@ class ReviewNotFoundError(AppError):
 class GuidelineNotFoundError(AppError):
     def __init__(self, guideline_id: str) -> None:
         detail = (
-            guideline_id
-            if guideline_id.startswith("Guideline not found")
-            else f"Guideline not found: {guideline_id}"
+            guideline_id if guideline_id.startswith("Guideline not found") else f"Guideline not found: {guideline_id}"
         )
         super().__init__(detail, code="guideline_not_found", status_code=404)
 

@@ -33,9 +33,7 @@ from pr_reviewer.static_analysis.runner import StaticAnalysisRunner
 logger = logging.getLogger(__name__)
 
 
-def _resolve_model(
-    config: RunnableConfig | None, fallback_model: ReviewerModel | None = None
-) -> ReviewerModel:
+def _resolve_model(config: RunnableConfig | None, fallback_model: ReviewerModel | None = None) -> ReviewerModel:
     """Resolve the active ReviewerModel from RunnableConfig, fallback, or FakeReviewerModel."""
     if config:
         configurable = config.get("configurable", {})
@@ -184,9 +182,7 @@ class ReviewerNodes:
             overall_risk=overall_risk,
             score=0 if err else 100,
             executive_summary=exec_summary,
-            key_recommendations=(
-                [f"Fix ingestion error: {err.get('detail', err.get('message'))}"] if err else []
-            ),
+            key_recommendations=([f"Fix ingestion error: {err.get('detail', err.get('message'))}"] if err else []),
             category_breakdown={
                 FindingCategory.CORRECTNESS.value: 0,
                 FindingCategory.SECURITY.value: 0,
@@ -205,9 +201,7 @@ class ReviewerNodes:
             "external_action_results": [],
         }
 
-    def retrieve_guidelines(
-        self, state: ReviewerState, config: RunnableConfig | None = None
-    ) -> dict[str, Any]:
+    def retrieve_guidelines(self, state: ReviewerState, config: RunnableConfig | None = None) -> dict[str, Any]:
         """Retrieve applicable coding standards from ChromaDB and merge with input state."""
         store = self._get_guideline_store(config)
         parsed_files = state.get("parsed_files", [])
@@ -241,15 +235,11 @@ class ReviewerNodes:
 
         return {"guidelines": existing_guidelines}
 
-    async def review_correctness(
-        self, state: ReviewerState, config: RunnableConfig | None = None
-    ) -> dict[str, Any]:
+    async def review_correctness(self, state: ReviewerState, config: RunnableConfig | None = None) -> dict[str, Any]:
         """Parallel specialist node for logic bugs, null handling, and edge cases."""
         return await self._run_specialist(FindingCategory.CORRECTNESS, state, config)
 
-    async def review_security(
-        self, state: ReviewerState, config: RunnableConfig | None = None
-    ) -> dict[str, Any]:
+    async def review_security(self, state: ReviewerState, config: RunnableConfig | None = None) -> dict[str, Any]:
         """Parallel specialist node for vulnerabilities and [REDACTED_SECRET] tokens."""
         return await self._run_specialist(FindingCategory.SECURITY, state, config)
 
@@ -270,9 +260,7 @@ class ReviewerNodes:
         file_diffs = [FileDiff.model_validate(f) for f in raw_files if not f.get("is_binary", False)]
 
         raw_guidelines = state.get("guidelines", [])
-        guidelines_text = [
-            g.get("content", str(g)) if isinstance(g, dict) else str(g) for g in raw_guidelines
-        ]
+        guidelines_text = [g.get("content", str(g)) if isinstance(g, dict) else str(g) for g in raw_guidelines]
 
         context = ReviewContext(
             repo_path_or_url=state.get("repo_path_or_url", ""),
@@ -317,9 +305,7 @@ class ReviewerNodes:
         record_findings_count(len(deduped))
         return {"deduplicated_findings": [f.model_dump(mode="json") for f in deduped]}
 
-    def static_analysis_compare(
-        self, state: ReviewerState, config: RunnableConfig | None = None
-    ) -> dict[str, Any]:
+    def static_analysis_compare(self, state: ReviewerState, config: RunnableConfig | None = None) -> dict[str, Any]:
         """Run Ruff/Bandit static analysis and corroborate LLM findings."""
         runner = self._get_static_analysis_runner(config)
         correlator = self._get_finding_correlator(config)
@@ -345,18 +331,14 @@ class ReviewerNodes:
             "deduplicated_findings": [f.model_dump(mode="json") for f in correlated_findings],
         }
 
-    async def synthesize_report(
-        self, state: ReviewerState, config: RunnableConfig | None = None
-    ) -> dict[str, Any]:
+    async def synthesize_report(self, state: ReviewerState, config: RunnableConfig | None = None) -> dict[str, Any]:
         """Synthesize overall executive summary, risk score, and recommendations."""
         model = self._get_model(config)
         raw_findings = state.get("deduplicated_findings", [])
         findings = [FindingDraft.model_validate(d) for d in raw_findings]
 
         raw_guidelines = state.get("guidelines", [])
-        guidelines_text = [
-            g.get("content", str(g)) if isinstance(g, dict) else str(g) for g in raw_guidelines
-        ]
+        guidelines_text = [g.get("content", str(g)) if isinstance(g, dict) else str(g) for g in raw_guidelines]
 
         context = ReviewContext(
             repo_path_or_url=state.get("repo_path_or_url", ""),
@@ -399,13 +381,8 @@ class ReviewerNodes:
             elif raw_action in ("modified", "modify"):
                 approval_status = "modified"
 
-            raw_actions = resumed_data.get(
-                "approved_actions", resumed_data.get("actions", ["export_markdown"])
-            )
-            if isinstance(raw_actions, list):
-                approved_actions = [str(a) for a in raw_actions]
-            else:
-                approved_actions = ["export_markdown"]
+            raw_actions = resumed_data.get("approved_actions", resumed_data.get("actions", ["export_markdown"]))
+            approved_actions = [str(a) for a in raw_actions] if isinstance(raw_actions, list) else ["export_markdown"]
         elif isinstance(resumed_data, str):
             if resumed_data in ("approved", "approve"):
                 approval_status = "approved"
@@ -425,9 +402,7 @@ class ReviewerNodes:
 
         return out_state
 
-    async def post_or_export(
-        self, state: ReviewerState, config: RunnableConfig | None = None
-    ) -> dict[str, Any]:
+    async def post_or_export(self, state: ReviewerState, config: RunnableConfig | None = None) -> dict[str, Any]:
         """Execute approved side-effects (e.g. export markdown or post GitHub comments)."""
         approval_status = state.get("approval_status", "pending")
         approved_actions = state.get("approved_actions", [])

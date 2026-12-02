@@ -176,9 +176,7 @@ class UnifiedDiffParser:
                 current_chunk = [line]
             elif line.startswith("--- ") and not current_chunk:
                 current_chunk = [line]
-            elif (
-                line.startswith("--- ") and current_chunk and any(c.startswith("+++ ") for c in current_chunk)
-            ):
+            elif line.startswith("--- ") and current_chunk and any(c.startswith("+++ ") for c in current_chunk):
                 # Another file starting without diff --git
                 chunks.append(current_chunk)
                 current_chunk = [line]
